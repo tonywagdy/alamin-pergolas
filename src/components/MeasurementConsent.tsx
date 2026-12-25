@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { getConsent, setConsent } from '../utils/analytics';
+import { ARCHITECTURAL_EASE } from './MotionPrimitives';
 
 export function MeasurementConsent() {
   const [visible, setVisible] = useState(!getConsent());
@@ -8,15 +10,48 @@ export function MeasurementConsent() {
     window.addEventListener('alamin-open-consent', open);
     return () => window.removeEventListener('alamin-open-consent', open);
   }, []);
-  if (!visible) return null;
-  const choose = (value: 'granted' | 'denied') => { setConsent(value); setVisible(false); };
-  return <aside aria-label="اختيارات ملفات القياس" className="fixed bottom-0 inset-x-0 z-[60] bg-white border-t border-slate-200 shadow-xl p-4 text-[#143d6a]" dir="rtl">
-    <div className="max-w-5xl mx-auto flex flex-col sm:flex-row gap-4 items-center">
-      <p className="text-sm flex-1">بموافقتك نستخدم ملفات قياس لمعرفة أداء الموقع والإعلانات. يمكنك الرفض والاستمرار في استخدام الموقع وطلب عرض سعر. <a className="underline" href="/privacy.html">سياسة الخصوصية</a></p>
-      <div className="flex gap-3 shrink-0">
-        <button type="button" onClick={() => choose('denied')} className="rounded-lg border border-[#143d6a] px-5 py-3 font-bold">رفض القياس</button>
-        <button type="button" onClick={() => choose('granted')} className="rounded-lg bg-[#143d6a] text-white px-5 py-3 font-bold">السماح بالقياس</button>
-      </div>
-    </div>
-  </aside>;
+
+  const choose = (value: 'granted' | 'denied') => {
+    setConsent(value);
+    setVisible(false);
+  };
+
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.aside
+          initial={{ opacity: 0, y: 20, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 16, scale: 0.98 }}
+          transition={{ duration: 0.3, ease: ARCHITECTURAL_EASE }}
+          aria-label="اختيارات ملفات القياس"
+          className="fixed bottom-4 left-4 right-22 sm:right-auto sm:max-w-sm z-[60] bg-white/95 backdrop-blur-md border border-stone-200/90 rounded-2xl shadow-[0_14px_40px_rgba(12,35,64,0.16)] p-3.5 sm:p-4 text-[#0f2b4c]"
+          dir="rtl"
+        >
+          <p className="text-xs leading-relaxed text-slate-600 mb-3">
+            بموافقتك نستخدم ملفات قياس لمعرفة أداء الموقع والإعلانات. يمكنك الرفض وتصفح الموقع وطلب عرض سعر كالمعتاد.{' '}
+            <a className="underline font-bold text-[#0f2b4c] hover:text-[#c97a16]" href="/privacy.html">
+              سياسة الخصوصية
+            </a>
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => choose('granted')}
+              className="flex-1 rounded-xl bg-[#0f2b4c] hover:bg-[#143d6a] text-white px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer"
+            >
+              السماح بالقياس
+            </button>
+            <button
+              type="button"
+              onClick={() => choose('denied')}
+              className="flex-1 rounded-xl border border-stone-300 hover:border-[#0f2b4c] text-[#0f2b4c] px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer"
+            >
+              رفض القياس
+            </button>
+          </div>
+        </motion.aside>
+      )}
+    </AnimatePresence>
+  );
 }

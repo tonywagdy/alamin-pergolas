@@ -1,56 +1,90 @@
 import React from 'react';
-import { ArrowLeft, MessageCircle, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { PHONE_NUMBER_INTL, trackGAEvent } from '../data';
+import { ARCHITECTURAL_EASE } from './MotionPrimitives';
 
 export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
   const handleWhatsAppClick = () => {
     trackGAEvent('whatsapp_click', { source: 'hero' });
   };
 
+  const titleLine =
+    kind === 'roof'
+      ? 'برجولات روف وأسطح'
+      : kind === 'garden'
+      ? 'برجولات حدائق وفلل'
+      : 'الأمين للبرجولات';
+
   return (
-    <section id="home" className="relative min-h-[92vh] flex items-center overflow-hidden bg-[#143d6a] pt-20">
-      {/* Background Hero Image - optimized WebP with eager loading for instant LCP */}
-      <div className="absolute inset-0 z-0">
+    <section
+      id="home"
+      className="relative min-h-[600px] lg:min-h-[calc(100svh-5rem)] max-h-[900px] flex items-center overflow-hidden bg-[#0c2340] pt-24 pb-12 sm:pt-28 sm:pb-16"
+    >
+      {/* Architectural backdrop with subtle slow drift */}
+      <div className="absolute inset-0 z-0 overflow-hidden">
         <img
           src={kind === 'roof' ? '/input_file_1.webp' : '/input_file_0.webp'}
-          alt="برجولات خشبية فاخرة للحدائق والروفات"
-          className="w-full h-full object-cover scale-105"
+          alt="برجولات خشبية فاخرة للحدائق والروفات من تنفيذ الأمين للبرجولات"
+          className="w-full h-full object-cover hero-ken-burns"
           fetchPriority="high"
           decoding="sync"
           referrerPolicy="no-referrer"
         />
-        {/* Dark Navy Overlay for optimal contrast */}
-        <div className="absolute inset-0 bg-gradient-to-l from-[#143d6a]/40 via-[#143d6a]/75 to-[#143d6a]/95"></div>
+        <div className="absolute inset-0 bg-gradient-to-l from-[#0c2340]/92 via-[#0c2340]/76 to-[#0c2340]/45" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0c2340]/70 via-transparent to-[#0c2340]/30" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-16 md:py-24">
-        <div className="max-w-2xl text-white text-right">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#f39c12]/20 border border-[#f39c12]/40 text-amber-200 font-bold text-xs sm:text-sm mb-6">
-            <Sparkles size={16} className="text-[#f39c12] animate-pulse" />
-            <span>تصنيع وتركيب بالقاهرة والجيزة والسواحل بأعلى خامات</span>
-          </div>
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div className="max-w-3xl text-white text-right">
+          {/* Architectural eyebrow (no generic AI sparkle pill) */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: ARCHITECTURAL_EASE }}
+            className="inline-flex items-center gap-3 mb-4 sm:mb-5"
+          >
+            <span className="h-[2px] w-9 bg-[#f39c12] rounded-full" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-bold text-amber-300 tracking-wide">
+              القاهرة · الجيزة · التجمع · الشيخ زايد · السواحل
+            </span>
+          </motion.div>
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black mb-6 leading-tight select-none">
-            {kind === 'roof' ? 'برجولات روف وأسطح' : kind === 'garden' ? 'برجولات حدائق وفلل' : 'الأمين للبرجولات'} <br />
-            <span className="relative inline-block text-[#f39c12]">
-              دقة وأمانة
-              <span className="absolute bottom-1 right-0 left-0 h-1.5 bg-amber-400/70 rounded-full"></span>
-            </span>{" "}
-            في كل قطعة خشب
-          </h1>
+          <motion.h1
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.08, ease: ARCHITECTURAL_EASE }}
+            className="text-3xl sm:text-5xl lg:text-[3.15rem] font-black mb-4 sm:mb-5 leading-[1.2] tracking-tight"
+          >
+            <span className="block">{titleLine}</span>
+            <span className="block mt-1">
+              <span className="text-[#f39c12] serif font-bold">دقة وأمانة</span>{' '}
+              <span>في كل قطعة خشب</span>
+            </span>
+          </motion.h1>
 
-          <p className="text-lg sm:text-xl md:text-2xl mb-10 opacity-95 font-normal leading-relaxed text-gray-100 max-w-xl">
-            بنحول مساحتك الخارجية في الروف أو الحديقة لمساحة مريحة بتصميم يناسب احتياجك. خشب طبيعي معالج ضد الشمس والمطر مع ضمان حقيقي على الجودة ومتابعة دورية.
-          </p>
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.16, ease: ARCHITECTURAL_EASE }}
+            className="text-sm sm:text-lg text-slate-200/95 mb-7 sm:mb-8 leading-relaxed max-w-xl"
+          >
+            نحوّل الروف أو الحديقة إلى جلسة خارجية عملية تدوم سنوات — أخشاب طبيعية معالجة ضد الشمس والمطر ودهانات عازلة إيطالية مع معاينة ومقايسة واضحة قبل التنفيذ.
+          </motion.p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-start">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.24, ease: ARCHITECTURAL_EASE }}
+            className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-start"
+          >
             <a
-              href="#contact" onClick={() => trackGAEvent('quote_request_click', { source: 'hero' })}
-              className="bg-[#f39c12] text-[#143d6a] px-9 py-4 rounded-full text-base sm:text-lg font-extrabold hover:bg-amber-600 transition-all text-center shadow-lg hover:shadow-[#f39c12]/30 flex items-center justify-center gap-2 cursor-pointer"
+              href="#contact"
+              onClick={() => trackGAEvent('quote_request_click', { source: 'hero' })}
+              className="group bg-[#f39c12] hover:bg-[#e08b08] text-[#0c2340] px-7 py-3.5 rounded-xl text-sm sm:text-base font-extrabold transition-all text-center shadow-[0_10px_28px_rgba(243,156,18,0.28)] flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
-              <span>اطلب عرض سعر لمشروعك</span>
-              <ArrowLeft size={20} />
+              <span>اطلب عرض سعر ومعاينة</span>
+              <ArrowLeft size={18} className="transition-transform duration-300 group-hover:-translate-x-1" />
             </a>
 
             <a
@@ -58,28 +92,33 @@ export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleWhatsAppClick}
-              className="bg-white/15 backdrop-blur-md border border-white/30 text-white px-8 py-4 rounded-full text-base sm:text-lg font-bold hover:bg-white hover:text-[#143d6a] transition-all text-center flex items-center justify-center gap-2"
+              className="bg-white/10 hover:bg-white text-white hover:text-[#0c2340] backdrop-blur-md border border-white/30 px-6 py-3.5 rounded-xl text-sm sm:text-base font-bold transition-all text-center flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <MessageCircle size={22} className="text-green-400" />
-              <span>طلب معاينة مجانية عبر الواتساب</span>
+              <MessageCircle size={19} className="text-emerald-400 shrink-0" />
+              <span>تواصل مباشر عبر واتساب</span>
             </a>
-          </div>
+          </motion.div>
 
-          {/* Quick trust metrics */}
-          <div className="mt-12 pt-8 border-t border-white/15 grid grid-cols-3 gap-4 text-center sm:text-right">
+          {/* Compact architectural trust strip visible above the fold */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.34, ease: ARCHITECTURAL_EASE }}
+            className="mt-8 sm:mt-10 pt-5 sm:pt-6 border-t border-white/15 grid grid-cols-3 gap-4 max-w-xl"
+          >
             <div>
-              <p className="text-2xl sm:text-3xl font-black text-[#f39c12]">حسب المقاس</p>
-              <p className="text-xs sm:text-sm text-gray-200">تصميم يناسب مساحتك</p>
+              <p className="text-base sm:text-xl font-black text-[#f39c12]">تفصيل حسب المقاس</p>
+              <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">تصميم هندسي لمساحتك</p>
             </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-[#f39c12]">ضمان حقيقي</p>
-              <p className="text-xs sm:text-sm text-gray-200">اسأل عن الشروط والمدة</p>
+            <div className="border-r border-white/15 pr-4">
+              <p className="text-base sm:text-xl font-black text-[#f39c12]">خامات أصلية</p>
+              <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">عزيزي وموسكي ودهان إيطالي</p>
             </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-[#f39c12]">خيارات متنوعة</p>
-              <p className="text-xs sm:text-sm text-gray-200">خامات وتشطيبات للمشروع</p>
+            <div className="border-r border-white/15 pr-4">
+              <p className="text-base sm:text-xl font-black text-[#f39c12]">ضمان مكتوب</p>
+              <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">شروط واضحة ومتابعة صيانة</p>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

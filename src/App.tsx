@@ -1,9 +1,11 @@
+import { MotionConfig } from 'motion/react';
 import { PublicMeasurement } from './components/PublicMeasurement';
 import React, { useState, useEffect, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { Services } from './components/Services';
 import { Gallery } from './components/Gallery';
+import { WoodComparison } from './components/WoodComparison';
 import { WorkSteps } from './components/WorkSteps';
 import { BeforeAfter } from './components/BeforeAfter';
 import { About } from './components/About';
@@ -73,46 +75,29 @@ export default function App() {
   // Clean Public Site (Free of any admin widgets or clutter, protected by ErrorBoundary)
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-[#f39c12] selection:text-white" dir="rtl">
-        {/* Fixed Navigation */}
-        <a href="#main-content" className="skip-link">انتقل إلى المحتوى</a>
-        <Navbar />
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-screen bg-[#faf8f5] text-[#0f2b4c] font-sans selection:bg-[#f39c12] selection:text-white" dir="rtl">
+          <a href="#main-content" className="skip-link">انتقل إلى المحتوى</a>
+          <Navbar />
 
-        {/* Main Sections with Semantic Flow */}
-        <main id="main-content">
-          {/* 1. Hero Landing */}
-          <Hero kind={kind} />
+          <main id="main-content">
+            <Hero kind={kind} />
+            {!kind && <Services />}
+            <Gallery initialCategory={kind === 'roof' ? 'برجولات روف' : kind === 'garden' ? 'برجولات حدائق' : 'الكل'} />
+            <WoodComparison />
+            <WorkSteps />
+            <BeforeAfter />
+            <About />
+            <FAQ />
+            <Contact initialService={kind === 'roof' ? 'برجولة روف وأسطح' : 'برجولة حديقة وفلل'} />
+          </main>
 
-          {/* 2. Core Services */}
-          {!kind && <Services />}
-
-          {/* 3. Real Gallery Showcase with Category Filters & Lightbox */}
-          <Gallery initialCategory={kind === 'roof' ? 'برجولات روف' : kind === 'garden' ? 'برجولات حدائق' : 'الكل'} />
-
-          {/* 5. Work Steps & Execution Methodology */}
-          <WorkSteps />
-
-          {/* 6. Before and After Transformations */}
-          <BeforeAfter />
-
-          {/* 7. About Al-Amin with Verifiable Stats & Materials */}
-          <About />
-
-          {/* 8. Comprehensive FAQ Accordion */}
-          <FAQ />
-
-          {/* 10. Contact Section & Lead Generation Form */}
-          <Contact initialService={kind === 'roof' ? 'برجولة روف وأسطح' : 'برجولة حديقة وفلل'} />
-        </main>
-
-        {/* Clean Public Footer without any admin portal link */}
-        <Footer />
-
-        {/* Interactive Floating Customer Widgets (Clean Customer Experience) */}
-        <WhatsAppButton />
-        <PublicMeasurement />
-        <MeasurementConsent />
-      </div>
+          <Footer />
+          <WhatsAppButton />
+          <PublicMeasurement />
+          <MeasurementConsent />
+        </div>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

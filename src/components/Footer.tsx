@@ -74,8 +74,8 @@ export const Footer: React.FC = () => {
               <li><a href="/#about" className="hover:text-amber-300 transition-colors">من نحن</a></li>
               <li><a href="/roof-pergolas" className="hover:text-amber-300">برجولات روف</a></li>
               <li><a href="/garden-pergolas" className="hover:text-amber-300">برجولات حدائق</a></li>
-              <li><a href="/privacy.html" className="hover:text-amber-300">سياسة الخصوصية</a></li>
-              <li><button type="button" onClick={() => window.dispatchEvent(new Event('alamin-open-consent'))} className="underline">اختيارات ملفات القياس</button></li>
+              <li><a href="/privacy.html" className="hover:text-amber-300 transition-colors">سياسة الخصوصية</a></li>
+              <li><button type="button" onClick={() => window.dispatchEvent(new Event('alamin-open-consent'))} className="hover:text-amber-300 transition-colors cursor-pointer">اختيارات ملفات القياس</button></li>
               <li><a href="/#faq" className="hover:text-amber-300 transition-colors">الأسئلة الشائعة</a></li>
             </ul>
           </div>

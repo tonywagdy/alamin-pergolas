@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import {
   Upload,
   ImagePlus,
@@ -11,11 +11,14 @@ import {
   GripVertical,
   ChevronUp,
   ChevronDown,
-  Trash2
+  Trash2,
+  Download
 } from 'lucide-react';
 import type { Project } from '../../types';
 import type { SyncState } from '../../utils/gallerySync';
+import { isGalleryStorageEnabled } from '../../utils/galleryMedia';
 import { migrationInventory } from '../../utils/migrationInventory';
+import { buildMigrationBackup, runAdminGalleryMigration, type MigrationProgress } from '../../utils/galleryMigration';
 
 const CATEGORIES = [
   'الكل',
@@ -90,7 +93,48 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({
   onConfirmDelete
 }) => {
   const [visibleCount, setVisibleCount] = useState(24);
+  const [backupDownloaded, setBackupDownloaded] = useState(false);
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrationProgress, setMigrationProgress] = useState<MigrationProgress | null>(null);
+  const [migrationSummary, setMigrationSummary] = useState<string>('');
+  const stopMigrationRef = useRef(false);
+  const storageFlagEnabled = isGalleryStorageEnabled();
   useEffect(() => setVisibleCount(24), [galleryCategoryFilter]);
+
+  const handleDownloadMigrationBackup = () => {
+    const backup = buildMigrationBackup(firestoreProjects);
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `alamin-gallery-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBackupDownloaded(true);
+    setMigrationSummary(`تم تنزيل نسخة احتياطية لـ ${backup.count} صورة. يمكنك الآن بدء الترحيل الآمن.`);
+  };
+
+  const handleStartMigration = async () => {
+    if (!backupDownloaded || isMigrating) return;
+    stopMigrationRef.current = false;
+    setIsMigrating(true);
+    setMigrationSummary('');
+    try {
+      const res = await runAdminGalleryMigration(firestoreProjects, {
+        onProgress: setMigrationProgress,
+        shouldStop: () => stopMigrationRef.current
+      });
+      setMigrationSummary(
+        `تم ترحيل ${res.migrated.length} صورة بنجاح` +
+          (res.failed.length ? ` · تعذر ${res.failed.length} (بقيت سليمة بدون تعديل)` : '') +
+          (res.stopped ? ' · تم الإيقاف المؤقت بناءً على طلبك' : '')
+      );
+    } catch {
+      setMigrationSummary('تعذر إكمال الترحيل. الصور الأصلية محفوظة دون تغيير.');
+    } finally {
+      setIsMigrating(false);
+    }
+  };
 
   // Read-only dry-run inventory of legacy inline images vs Firebase Storage images
   const storageAudit = useMemo(() => {
@@ -251,10 +295,51 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({
                 النظام يعمل بتقنية Local-First: جميع الصور المضغوطة والتعديلات محفوظة محلياً في المتصفح ولا تضيع عند انقطاع الإنترنت.
               </p>
               {firestoreProjects.length > 0 && (
-                <p className="text-[11px] text-slate-500 mt-1">
-                  جرد تخزين الصور (للقراءة فقط): {storageAudit.externalCount} عبر Storage · {storageAudit.legacyCandidates} مرشحة للترحيل من Firestore
-                  {storageAudit.reviewCount > 0 ? ` · ${storageAudit.reviewCount} للمراجعة` : ''}
-                </p>
+                <div className="mt-1.5 space-y-2">
+                  <p className="text-[11px] text-slate-400">
+                    جرد تخزين الصور: {storageAudit.externalCount} عبر Storage · {storageAudit.legacyCandidates} مرشحة للترحيل من Firestore
+                    {storageAudit.reviewCount > 0 ? ` · ${storageAudit.reviewCount} للمراجعة` : ''}
+                  </p>
+                  {storageFlagEnabled && storageAudit.legacyCandidates > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={isMigrating}
+                        onClick={handleDownloadMigrationBackup}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <Download size={12} />
+                        <span>1. تنزيل نسخة احتياطية JSON</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!backupDownloaded || isMigrating}
+                        onClick={handleStartMigration}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={!backupDownloaded ? 'نزّل النسخة الاحتياطية أولًا قبل الترحيل' : 'بدء ترحيل الصور القديمة إلى Storage'}
+                      >
+                        <Upload size={12} />
+                        <span>
+                          {isMigrating && migrationProgress
+                            ? `جاري الترحيل (${migrationProgress.completed}/${migrationProgress.total})...`
+                            : '2. ترحيل الصور القديمة إلى Storage'}
+                        </span>
+                      </button>
+                      {isMigrating && (
+                        <button
+                          type="button"
+                          onClick={() => { stopMigrationRef.current = true; }}
+                          className="px-2.5 py-1.5 rounded-lg bg-red-950/60 border border-red-800 text-red-200 text-[11px] font-bold cursor-pointer"
+                        >
+                          إيقاف مؤقت
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {migrationSummary && (
+                    <p className="text-[11px] text-emerald-300 font-bold">{migrationSummary}</p>
+                  )}
+                </div>
               )}
             </div>
           </div>

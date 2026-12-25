@@ -56,6 +56,43 @@ test('migration dry run accounts for every record and never mutates or exports i
 
 import {initializeGallerySync, sanitizeProjectForLocalCache} from '../src/utils/gallerySync';
 import {isGalleryStorageEnabled} from '../src/utils/galleryMedia';
+import {dataUrlToBlob, buildMigrationBackup, migrateLegacyGalleryItems} from '../src/utils/galleryMigration';
+
+test('legacy gallery migration validates data URLs, builds clean backup, updates verified items, and preserves failed ones', async () => {
+  const validImg = 'data:image/png;base64,iVBORw0KGgo=';
+  const blob = dataUrlToBlob(validImg);
+  assert.equal(blob.type, 'image/png');
+  assert.ok(blob.size > 0);
+  assert.throws(() => dataUrlToBlob('data:image/svg+xml;base64,PHN2Zz4='));
+
+  const backup = buildMigrationBackup([
+    { id: 'proj_1', title: 'A', category: 'برجولات روف', image: validImg, order: 0 },
+    { id: 'proj_2', title: 'B', category: 'برجولات حدائق', image: 'https://example.invalid/already.webp', order: 1 }
+  ]);
+  assert.equal(backup.count, 1);
+  assert.equal(backup.items[0].id, 'proj_1');
+
+  const updated: string[] = [];
+  const res = await migrateLegacyGalleryItems(
+    [
+      { id: 'proj_ok', image: validImg },
+      { id: 'proj_bad_url', image: validImg },
+      { id: '../escape', image: validImg }
+    ],
+    {
+      uploadPair: async (id) =>
+        id === 'proj_ok'
+          ? { image: 'https://storage.example/full', thumbnailUrl: 'https://storage.example/thumb.webp', firebaseStoragePath: `gallery/${id}/full` }
+          : { image: 'data:image/png;base64,abc', thumbnailUrl: 'https://storage.example/thumb.webp', firebaseStoragePath: `gallery/${id}/full` },
+      updateDoc: async (id) => { updated.push(id); }
+    }
+  );
+  assert.deepEqual(res.migrated, ['proj_ok']);
+  assert.deepEqual(updated, ['proj_ok']);
+  assert.equal(res.failed.length, 2);
+  assert.equal(res.stopped, false);
+});
+
 test('storage mode detection and local cache strip transient blob URLs', () => {
   assert.equal(isGalleryStorageEnabled('enabled'), true);
   assert.equal(isGalleryStorageEnabled(undefined), false);
