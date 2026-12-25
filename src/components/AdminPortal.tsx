@@ -57,6 +57,7 @@ import {
 } from 'firebase/auth';
 import { Lead, Project, ActivityLogItem } from '../types';
 import { PROJECTS } from '../data';
+import { verifyAdminAccess } from '../utils/adminAuth';
 import { AdminLogin } from './admin/AdminLogin';
 import { AdminHeader, type AdminTab } from './admin/AdminHeader';
 import { AdminDashboard } from './admin/AdminDashboard';
@@ -140,25 +141,35 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
     }, 4000);
   };
 
-  // Monitor auth state
+  // Monitor auth state (supports Firebase Custom Claims + legacy verified admin fallback)
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setAuthLoading(false);
-      if (currentUser) {
-        if (currentUser.emailVerified && currentUser.email === AUTHORIZED_ADMIN_EMAIL) {
+      if (!currentUser) {
+        if (active) {
+          setAuthLoading(false);
+          setUser(null);
+        }
+        return;
+      }
+      void verifyAdminAccess(currentUser).then((allowed) => {
+        if (!active) return;
+        setAuthLoading(false);
+        if (allowed) {
           setUser(currentUser);
           setAuthError(null);
         } else {
           setUser(null);
-          setAuthError(`عذراً، البريد (${currentUser.email}) غير مصرح له بالدخول. الدخول مقتصر على حساب الإدارة المعتمد.`);
+          setAuthError(`عذراً، البريد (${currentUser.email}) غير مصرح له بالدخول. الدخول مقتصر على حسابات الإدارة المعتمدة.`);
           signOut(auth);
         }
-      } else {
-        setUser(null);
-      }
+      });
     });
 
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Bounded leads listener (re-subscribes if user loads more remote leads)
@@ -321,8 +332,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
-      if (!result.user.emailVerified || result.user.email !== AUTHORIZED_ADMIN_EMAIL) {
-        setAuthError(`الحساب (${result.user.email}) ليس الحساب المعتمد للإدارة (${AUTHORIZED_ADMIN_EMAIL}).`);
+      if (!(await verifyAdminAccess(result.user))) {
+        setAuthError(`الحساب (${result.user.email}) غير مصرح له بصلاحيات الإدارة.`);
         await signOut(auth);
       }
     } catch (error: any) {

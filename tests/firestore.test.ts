@@ -26,11 +26,24 @@ test('malformed requests and server-owned fields are rejected', async () => {
   const invalid = [{ phone: '123' }, { status: 'closed' }, { privacyConsent: false }, { unexpected: 'value' }, { name: '' }, { message: 'x'.repeat(1501) }, { city: '' }, { service: 'forged' }, { landingPage: 'forged' }, { createdAt: new Date(0) }];
   for (let i = 0; i < invalid.length; i++) await assertFails(setDoc(doc(db, 'leads', 'invalid-' + i), { ...payload(), ...invalid[i] }));
 });
-test('admin email requires a verified authenticated account', async () => {
+test('admin email and verified custom claims are required for administrative access', async () => {
   const verified = environment.authenticatedContext('admin', { email: 'twagdy067@gmail.com', email_verified: true }).firestore();
   await assertSucceeds(setDoc(doc(verified, 'gallery', 'admin-project'), { title: 'مشروع' }));
   await assertSucceeds(getDocs(collection(verified, 'leads')));
-  for (const claims of [{ email: 'twagdy067@gmail.com', email_verified: false }, { email: 'other@example.com', email_verified: true }]) {
+  for (const granted of [
+    { email: 'owner@example.com', email_verified: true, role: 'owner' },
+    { email: 'ops@example.com', email_verified: true, role: 'admin' },
+    { email: 'flag@example.com', email_verified: true, admin: true }
+  ]) {
+    const db = environment.authenticatedContext('claim-admin', granted).firestore();
+    await assertSucceeds(getDocs(collection(db, 'leads')));
+  }
+  for (const claims of [
+    { email: 'twagdy067@gmail.com', email_verified: false },
+    { email: 'other@example.com', email_verified: true },
+    { email: 'viewer@example.com', email_verified: true, role: 'viewer' },
+    { email: 'unverified@example.com', email_verified: false, admin: true, role: 'owner' }
+  ]) {
     const db = environment.authenticatedContext('other', claims).firestore();
     await assertFails(setDoc(doc(db, 'gallery', 'forbidden'), { title: 'forged' }));
     await assertFails(getDocs(collection(db, 'leads')));

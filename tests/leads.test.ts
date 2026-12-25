@@ -203,6 +203,31 @@ test('Cloud Function intake.validate enforces strict schema and rejects bad inpu
  assert.throws(()=>intakeModule.validate({...ok,privacyConsent:false}),/invalid-argument/);
 });
 
+import {isAuthorizedAdmin, verifyAdminAccess} from '../src/utils/adminAuth';
+import claimsCli from '../functions/set-admin-claim.js';
+test('admin authorization supports verified Custom Claims and legacy fallback while rejecting unverified/viewer accounts', async () => {
+ assert.equal(isAuthorizedAdmin({ emailVerified: true, email: 'twagdy067@gmail.com' }), true);
+ assert.equal(isAuthorizedAdmin({ emailVerified: false, email: 'twagdy067@gmail.com' }), false);
+ assert.equal(isAuthorizedAdmin({ emailVerified: true, email: 'ops@example.com' }, { role: 'admin' }), true);
+ assert.equal(isAuthorizedAdmin({ emailVerified: true, email: 'owner@example.com' }, { role: 'owner' }), true);
+ assert.equal(isAuthorizedAdmin({ emailVerified: true, email: 'flag@example.com' }, { admin: true }), true);
+ assert.equal(isAuthorizedAdmin({ emailVerified: true, email: 'viewer@example.com' }, { role: 'viewer' }), false);
+ assert.equal(isAuthorizedAdmin({ emailVerified: false, email: 'owner@example.com' }, { admin: true, role: 'owner' }), false);
+ assert.equal(await verifyAdminAccess({
+  emailVerified: true,
+  email: 'ops@example.com',
+  getIdTokenResult: async () => ({ claims: { role: 'admin' } })
+ }), true);
+ assert.equal(await verifyAdminAccess({
+  emailVerified: true,
+  email: 'other@example.com',
+  getIdTokenResult: async () => ({ claims: { role: 'viewer' } })
+ }), false);
+ assert.deepEqual(claimsCli.parseArgs(['--email', 'ops@example.com', '--role', 'admin']), { email: 'ops@example.com', role: 'admin' });
+ assert.throws(() => claimsCli.parseArgs(['--email', 'bad', '--role', 'admin']));
+ assert.throws(() => claimsCli.parseArgs(['--email', 'ops@example.com', '--role', 'superuser']));
+});
+
 test('lead outbox notification worker handles skip, Telegram+HMAC webhook delivery, idempotency, and retryable failure', async () => {
  const docs = new Map<string, Record<string, unknown>>();
  const makeDeps = (config: Record<string, unknown>, fetchImpl?: any) => ({

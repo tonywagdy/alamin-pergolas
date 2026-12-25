@@ -2,8 +2,13 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function isAdmin() {
-      return request.auth != null && request.auth.token.email_verified == true
-        && request.auth.token.email == 'twagdy067@gmail.com';
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.admin == true
+          || request.auth.token.role in ['owner', 'admin']
+          || request.auth.token.email == 'twagdy067@gmail.com'
+        );
     }
     function validImage() {
       return request.resource.size <= 5 * 1024 * 1024

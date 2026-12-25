@@ -4,7 +4,11 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'twagdy067@gmail.com';
+        && (
+          request.auth.token.admin == true
+          || request.auth.token.role in ['owner', 'admin']
+          || request.auth.token.email == 'twagdy067@gmail.com'
+        );
     }
     match /gallery/{itemId} { allow read: if true; allow write: if isAdmin(); }
     match /gallery_order/{docId} { allow read: if true; allow write: if isAdmin(); }
