@@ -22,6 +22,7 @@ test('canonical and social metadata, sitemap, local assets and admin isolation',
  const assets=readdirSync('dist/assets').filter(x=>x.endsWith('.js'));
  assert.ok(assets.some(x=>x.startsWith('AdminPortal-')));
  for(const file of assets)assert.doesNotMatch(read('assets/'+file),/demo-alamin-security|127\.0\.0\.1:18187|REMOTE_ONE/);
+ assert.equal(readdirSync('dist').filter(x=>x.endsWith('.jpg')).length,0);
 });
 
 test('vercel.json covers admin subpaths, noindex headers, Functions v2 and Vercel Analytics CSP',()=>{

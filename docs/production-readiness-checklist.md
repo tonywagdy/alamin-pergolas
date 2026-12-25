@@ -1,6 +1,7 @@
 # دليل الجاهزية والنشر التدريجي (Go-Live & Rollback Checklist)
 
 > **قاعدة أمان أساسية:** لا تفعّل أي ميزة جديدة على الإنتاج (`www.alaminpergolas.com`) قبل إتمام بوابات المرحلة 0 وتجربة النسخة في بيئة معاينة (Preview) أولًا.
+> لإعدادات GA4 وGoogle Ads ومخطط الحملة الإعلانية الأولى راجع أيضًا [production-readiness.md](./production-readiness.md).
 
 ---
 

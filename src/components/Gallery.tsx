@@ -42,10 +42,10 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
     // discard successful photo reads. Firestore reconnects after network changes.
     const loadGalleryData = async () => {
       try {
-        const [{ db }, { collection, onSnapshot, doc }] = await Promise.all([import('../firebase'), import('firebase/firestore')]);
+        const [{ db }, { collection, query, limit, onSnapshot, doc }] = await Promise.all([import('../firebase'), import('firebase/firestore')]);
         if (!isMounted) return;
         let imageRevision = 0;
-        unsubscribers.push(onSnapshot(collection(db, 'gallery'), { includeMetadataChanges: true }, snapshot => {
+        unsubscribers.push(onSnapshot(query(collection(db, 'gallery'), limit(200)), { includeMetadataChanges: true }, snapshot => {
           const revision = ++imageRevision;
           const items: Project[] = snapshot.docs.map(docSnap => {
             const data = docSnap.data();

@@ -24,9 +24,13 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     app.use(express.static(path.join(directory, 'dist')));
-    // Preserve real 404 responses for unknown paths and /api.
-    app.get(['/admin', '/roof-pergolas', '/garden-pergolas'], (req, res) => {
-      const page = req.path === '/admin' ? 'index' : req.path.slice(1);
+    // Preserve real 404 responses for unknown paths and /api, matching vercel.json.
+    app.get(/^\/admin(?:\/.*)?$/, (_req, res) => {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.sendFile(path.join(directory, 'dist', 'index.html'));
+    });
+    app.get(['/roof-pergolas', '/garden-pergolas'], (req, res) => {
+      const page = req.path.slice(1);
       res.sendFile(path.join(directory, 'dist', page + '.html'));
     });
   }

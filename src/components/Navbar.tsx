@@ -13,7 +13,7 @@ export const Navbar: React.FC = () => {
     <nav className="fixed w-full z-50 bg-white/90 backdrop-blur-md border-b border-gray-100 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-20 items-center">
-          <a href="#home" className="min-w-0 flex items-center gap-2 sm:gap-3">
+          <a href="/" className="min-w-0 flex items-center gap-2 sm:gap-3">
             <img
               src={LOGO_URL}
               alt="شعار شركة الأمين للبرجولات"
@@ -31,8 +31,8 @@ export const Navbar: React.FC = () => {
           <div className="hidden xl:flex items-center">
             {/* Navigation links with generous spacing */}
             <div className="flex items-center space-x-6 lg:space-x-7 space-x-reverse">
-              <a href="#home" className="text-[#143d6a] hover:text-[#f39c12] font-bold text-sm lg:text-base transition-colors">الرئيسية</a>
-              <a href="#services" className="text-[#143d6a] hover:text-[#f39c12] font-bold text-sm lg:text-base transition-colors">خدماتنا</a>
+              <a href="/#home" className="text-[#143d6a] hover:text-[#f39c12] font-bold text-sm lg:text-base transition-colors">الرئيسية</a>
+              <a href="/#services" className="text-[#143d6a] hover:text-[#f39c12] font-bold text-sm lg:text-base transition-colors">خدماتنا</a>
               <a href="#gallery" className="text-[#143d6a] hover:text-[#f39c12] font-bold text-sm lg:text-base transition-colors">أعمالنا</a>
               <a href="#steps" className="text-[#143d6a] hover:text-[#f39c12] font-bold text-sm lg:text-base transition-colors">خطوات العمل</a>
               <a href="#before-after" className="text-[#143d6a] hover:text-[#f39c12] font-bold text-sm lg:text-base transition-colors">قبل وبعد</a>
@@ -81,8 +81,8 @@ export const Navbar: React.FC = () => {
             id="mobile-navigation" className="xl:hidden bg-white border-t border-gray-100 overflow-hidden shadow-lg"
           >
             <div className="max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain px-4 pt-2 pb-6 space-y-2 text-right">
-              <a href="#home" onClick={() => setIsOpen(false)} className="block py-2.5 text-base font-bold text-[#143d6a] border-b border-gray-50">الرئيسية</a>
-              <a href="#services" onClick={() => setIsOpen(false)} className="block py-2.5 text-base font-bold text-[#143d6a] border-b border-gray-50">خدماتنا</a>
+              <a href="/#home" onClick={() => setIsOpen(false)} className="block py-2.5 text-base font-bold text-[#143d6a] border-b border-gray-50">الرئيسية</a>
+              <a href="/#services" onClick={() => setIsOpen(false)} className="block py-2.5 text-base font-bold text-[#143d6a] border-b border-gray-50">خدماتنا</a>
               <a href="#gallery" onClick={() => setIsOpen(false)} className="block py-2.5 text-base font-bold text-[#143d6a] border-b border-gray-50">أعمالنا الحقيقية</a>
               <a href="#steps" onClick={() => setIsOpen(false)} className="block py-2.5 text-base font-bold text-[#143d6a] border-b border-gray-50">خطوات الشغل</a>
               <a href="#before-after" onClick={() => setIsOpen(false)} className="block py-2.5 text-base font-bold text-[#143d6a] border-b border-gray-50">قبل وبعد</a>

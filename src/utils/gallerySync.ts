@@ -13,6 +13,10 @@ import { galleryMedia, removeMedia, isGalleryStorageEnabled } from './galleryMed
 
 import { Project, SyncStatus, ActivityLogItem } from '../types';
 
+const debugLog = (...args: unknown[]) => {
+  if (import.meta.env?.DEV) console.log(...args);
+};
+
 async function galleryBackend() {
   const [{ db }, firestore] = await Promise.all([import('../firebase'), import('firebase/firestore')]);
   return { db, ...firestore };
@@ -502,7 +506,7 @@ export async function enqueueNewUpload(params: {
 
   // 1. Save compressed Blob to IndexedDB as permanent local backup
   await saveLocalBlob(localId, params.blob);
-  console.log('[Gallery] Local save completed in IndexedDB for blob:', localId);
+  debugLog('[Gallery] Local save completed in IndexedDB for blob:', localId);
 
   // 2. Avoid expensive Base64 encoding when Firebase Storage is enabled; use a live Object URL backed by IndexedDB.
   const useStorage = isGalleryStorageEnabled();
@@ -548,7 +552,7 @@ export async function enqueueNewUpload(params: {
     const syncedList = getLocalGallery().map(p => p.id === localId ? { ...p, ...media, syncStatus: 'synced' as SyncStatus } : p);
     saveLocalGallery(syncedList);
     notifyGalleryListeners(syncedList);
-    console.log('[Gallery] Direct upload to Firestore succeeded for:', localId);
+    debugLog('[Gallery] Direct upload to Firestore succeeded for:', localId);
   } catch (cloudErr: any) {
     console.warn('[Gallery] Direct upload failed, keeping in offline retry queue:', cloudErr);
     newProject.syncStatus = 'pending';
@@ -724,7 +728,7 @@ async function processSyncQueue(force: boolean) {
   isSyncRunning = true;
   notifySyncListeners();
 
-  console.log('[Gallery] Sync started (force = ' + force + ')');
+  debugLog('[Gallery] Sync started (force = ' + force + ')');
 
   try {
     const { db, doc, setDoc, deleteDoc, serverTimestamp } = await galleryBackend();
@@ -741,7 +745,7 @@ async function processSyncQueue(force: boolean) {
         continue;
       }
 
-      console.log(`[Gallery] Uploading task: ${task.id} (attempt #${task.retryCount + 1})`);
+      debugLog(`[Gallery] Uploading task: ${task.id} (attempt #${task.retryCount + 1})`);
 
       try {
         // Mark as uploading in local gallery
@@ -796,7 +800,7 @@ async function processSyncQueue(force: boolean) {
         saveLocalGallery(syncedGallery);
         notifyGalleryListeners(syncedGallery);
 
-        console.log(`[Gallery] Cloud sync succeeded for project: ${task.id}`);
+        debugLog(`[Gallery] Cloud sync succeeded for project: ${task.id}`);
       } catch (err: any) {
         const errorMsg = err?.message || 'Firestore sync error';
         console.warn(`[Gallery] Upload retry failed for ${task.id}:`, errorMsg);
@@ -846,7 +850,7 @@ async function processSyncQueue(force: boolean) {
         }, { merge: true });
 
         if (sameReorder(pendingReorder, getReorderQueue())) saveReorderQueue(null);
-        console.log('[Gallery] Reorder synced successfully');
+        debugLog('[Gallery] Reorder synced successfully');
       } catch (err: any) {
         console.warn('[Gallery] Reorder sync deferred:', err?.message);
         const newRetry = pendingReorder.retryCount + 1;
@@ -882,7 +886,7 @@ async function processSyncQueue(force: boolean) {
           }, { merge: true });
         }
         if(task.localBlobId) await deleteLocalBlob(task.localBlobId);
-        console.log('[Gallery] Delete synced for item:', task.id);
+        debugLog('[Gallery] Delete synced for item:', task.id);
       } catch (err: any) {
         console.warn(`[Gallery] Delete failed for ${task.id}:`, err?.message);
         const newRetry = task.retryCount + 1;
@@ -915,7 +919,7 @@ async function processSyncQueue(force: boolean) {
           description: task.description,
           createdAt: serverTimestamp()
         }, { merge: true });
-        console.log('[Gallery] Activity log synced:', task.id);
+        debugLog('[Gallery] Activity log synced:', task.id);
       } catch (err: any) {
         const newRetry = task.retryCount + 1;
         remainingActivities.push({
@@ -931,7 +935,7 @@ async function processSyncQueue(force: boolean) {
 
     if (!getCurrentSyncState().pendingCount) lastSyncError = undefined;
     lastSyncTime = Date.now();
-    console.log('[Gallery] Sync completed');
+    debugLog('[Gallery] Sync completed');
   } catch (err) {
     console.warn('[Gallery] Sync loop notice:', err);
   } finally {

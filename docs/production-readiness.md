@@ -1,5 +1,7 @@
 # تجهيز الأمين للبرجولات للإعلانات
 
+> **دليل الإطلاق التدريجي والرجوع الفوري (المحدّث):** راجع [production-readiness-checklist.md](./production-readiness-checklist.md) لقائمة الإطلاق التدريجي لـ `createLead` و`notifyNewLead` وFirebase Storage وCustom Claims.
+
 ## التغييرات
 
 - نجاح النموذج يعتمد على تأكيد Firestore. عند انتهاء مهلة الانتظار يحتفظ العميل بنفس عملية الحفظ؛ التحقق مرة ثانية لا ينشئ طلبًا مكررًا. لا تُحفظ بيانات النموذج الجديدة في localStorage.
