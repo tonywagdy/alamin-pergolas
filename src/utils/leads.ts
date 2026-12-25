@@ -36,3 +36,4 @@ export async function awaitLeadConfirmation<T>(write: Promise<T>, timeoutMs = 12
     })]);
   } finally { clearTimeout(timer!); }
 }
+export function withLeadDocumentId<T extends object>(id: string, data: T) { return { ...data, id }; }

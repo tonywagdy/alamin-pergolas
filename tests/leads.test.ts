@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizePhone, validateLead, awaitLeadConfirmation } from '../src/utils/leads';
+import { normalizePhone, validateLead, awaitLeadConfirmation, withLeadDocumentId } from '../src/utils/leads';
 import { safeEventParameters, trackEvent, initializeMeasurement, setConsent } from '../src/utils/analytics';
 
 const valid = { name: 'عميل اختبار', phone: '٠١٠١٢٣٤٥٦٧٨', city: 'التجمع الخامس', service: 'برجولة روف وأسطح', message: '' };
@@ -41,3 +41,4 @@ test('unconfigured or rejected measurement never loads a Google script or sends 
   trackEvent('generate_lead', { lead_id: 'Abc123' });
   assert.equal((globalThis as any).window.dataLayer.some((item: unknown[]) => item[0] === 'event'), false);
 });
+test('document ID overrides any stored id field', () => { assert.deepEqual(withLeadDocumentId('doc-1', { id: 'wrong', name: 'Sample' }), { id: 'doc-1', name: 'Sample' }); });

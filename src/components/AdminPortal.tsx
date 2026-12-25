@@ -1,7 +1,7 @@
 import staticComparison from '../before-after-static.json';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { normalizePhone } from '../utils/leads';
+import { normalizePhone, withLeadDocumentId } from '../utils/leads';
 import {
   Shield,
   ShieldCheck,
@@ -214,10 +214,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
     // 1. Leads listener
     const qLeads = query(collection(db, 'leads'), orderBy('createdAt', 'desc'));
     const unsubLeads = onSnapshot(qLeads, (snapshot) => {
-      const items: Lead[] = snapshot.docs.map(docSnap => ({
-        id: docSnap.id,
-        ...(docSnap.data() as any)
-      }));
+      const items: Lead[] = snapshot.docs.map(docSnap => withLeadDocumentId(docSnap.id, docSnap.data() as any));
 
       try {
         const stored = localStorage.getItem('alamin_local_leads');
