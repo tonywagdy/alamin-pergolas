@@ -24,15 +24,15 @@ export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
       {/* Architectural backdrop with subtle slow drift */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         <img
-          src={kind === 'roof' ? '/input_file_1.webp' : '/input_file_0.webp'}
+          src={kind === 'roof' ? '/input_file_1.webp' : '/hero-pergola.webp'}
           alt="برجولات خشبية فاخرة للحدائق والروفات من تنفيذ الأمين للبرجولات"
-          className="w-full h-full object-cover hero-ken-burns"
+          className="w-full h-full object-cover object-left sm:object-center hero-ken-burns"
           fetchPriority="high"
           decoding="sync"
           referrerPolicy="no-referrer"
         />
-        <div className="absolute inset-0 bg-gradient-to-l from-[#0c2340]/92 via-[#0c2340]/76 to-[#0c2340]/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0c2340]/70 via-transparent to-[#0c2340]/30" />
+        <div className="absolute inset-0 bg-gradient-to-l from-[#0c2340]/88 via-[#0c2340]/56 to-[#0c2340]/12" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0c2340]/72 via-transparent to-[#0c2340]/25" />
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
