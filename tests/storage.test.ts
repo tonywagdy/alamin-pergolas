@@ -16,6 +16,10 @@ test('only a verified admin can upload permitted image types, and public images 
   await assertFails(uploadBytes(ref(publicStore, 'gallery/forged.png'), tinyImage, { contentType: 'image/png' }));
   const unverified = environment.authenticatedContext('unverified', { email: 'twagdy067@gmail.com', email_verified: false }).storage();
   await assertFails(uploadBytes(ref(unverified, 'gallery/forged.png'), tinyImage, { contentType: 'image/png' }));
+  const roleAdmin = environment.authenticatedContext('role-admin', { email: 'ops@example.com', email_verified: true, role: 'admin' }).storage();
+  await assertSucceeds(uploadBytes(ref(roleAdmin, 'gallery/role-test.png'), tinyImage, { contentType: 'image/png' }));
+  const viewer = environment.authenticatedContext('viewer', { email: 'viewer@example.com', email_verified: true, role: 'viewer' }).storage();
+  await assertFails(uploadBytes(ref(viewer, 'gallery/viewer-forged.png'), tinyImage, { contentType: 'image/png' }));
 });
 test('SVG, oversized uploads and unknown paths are denied even to the admin', async () => {
   const admin = environment.authenticatedContext('admin', { email: 'twagdy067@gmail.com', email_verified: true }).storage();

@@ -1,96 +1,119 @@
 import React from 'react';
-import { TreePine, Sun, Hammer, ShieldCheck, ArrowLeft } from 'lucide-react';
-import { PHONE_NUMBER_INTL } from '../data';
+import { motion } from 'motion/react';
+import { ArrowLeft } from 'lucide-react';
+import { PHONE_NUMBER_INTL, trackGAEvent } from '../data';
+import { ARCHITECTURAL_EASE, SectionHeading } from './MotionPrimitives';
 
 const SERVICES_DATA = [
   {
     id: 1,
-    title: "برجولات حدائق وفلل",
-    description: "تصاميم هرمية وسداسية ومودرن خشبية مقاومة للعوامل الجوية وتوفر ظلاً طبيعياً مميزاً لجلسات الحديقة.",
-    icon: <TreePine className="w-8 h-8" />,
-    image: "./input_file_0.webp",
-    tag: "الأكثر طلباً"
+    num: '01',
+    title: 'برجولات حدائق وفلل',
+    description: 'تصاميم هرمية وسداسية ومودرن بأخشاب طبيعية معالجة توفر ظلاً مريحاً ومظهراً معمارياً متناسقاً مع الحديقة.',
+    image: '/input_file_0.webp',
+    note: 'الأكثر طلباً'
   },
   {
     id: 2,
-    title: "برجولات روف وأسطح",
-    description: "استغل مساحة السطح وحولها إلى لاونج أو جلسة عائلية دافئة مع سقف شرائح معالج وعوازل مياه الأمطار.",
-    icon: <Sun className="w-8 h-8" />,
-    image: "./input_file_1.webp",
-    tag: "توفير أقصى استغلال"
+    num: '02',
+    title: 'برجولات روف وأسطح',
+    description: 'تحويل السطح إلى جلسة عائلية دافئة مع سقف شرائح وعوازل مخصصة لتحمّل الشمس المباشرة والأمطار.',
+    image: '/input_file_1.webp',
+    note: 'استغلال أمثل للمساحة'
   },
   {
     id: 3,
-    title: "أسقف وتجاليد ديكورية",
-    description: "تكسيات جدارية خشبية وتجاليد أسقف داخلية وخارجية بتفاصيل هندسية تضفي لمسة فخامة معمارية.",
-    icon: <Hammer className="w-8 h-8" />,
-    image: "./input_file_2.webp",
-    tag: "تشطيب دقيق"
+    num: '03',
+    title: 'أسقف وتجاليد ديكورية',
+    description: 'تجاليد حوائط وأسقف خشبية داخلية وخارجية بتفاصيل دقيقة وإضاءة مخفية تضيف دفئاً وفخامة للمكان.',
+    image: '/input_file_7.webp',
+    note: 'تشطيب معماري دقيق'
   },
   {
     id: 4,
-    title: "صيانة وتجديد وعزل",
-    description: "خدمات صيانة وإعادة دهان دورية بأفضل الزيوت الإيطالية العازلة لإطالة عمر الخشب وحمايته من التسوس.",
-    icon: <ShieldCheck className="w-8 h-8" />,
-    image: "./input_file_3.webp",
-    tag: "ضمان حقيقي"
+    num: '04',
+    title: 'صيانة وتجديد وعزل',
+    description: 'صنفرة وتجديد وإعادة دهان البرجولات القائمة بزيوت إيطالية عازلة لحماية الخشب وإطالة عمره لسنوات.',
+    image: '/input_file_3.webp',
+    note: 'متابعة وصيانة دورية'
   }
 ];
 
 export const Services: React.FC = () => {
   return (
-    <section id="services" className="py-24 bg-white overflow-hidden">
+    <section id="services" className="py-20 sm:py-24 bg-white border-b border-stone-200/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <span className="inline-block text-xs sm:text-sm font-bold text-amber-800 uppercase tracking-widest mb-3 bg-amber-100/80 border border-amber-200/60 px-4 py-1.5 rounded-full">
-            إيه اللي بنقدمه؟
-          </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#143d6a]">
-            خدماتنا المتكاملة في الأعمال الخشبية
-          </h2>
-          <div className="h-1 bg-[#f39c12] w-24 mx-auto mt-5 rounded-full" />
-          <p className="mt-4 text-gray-600 max-w-2xl mx-auto text-base sm:text-lg">
-            نقدم حلولاً متكاملة من التصميم والتفصيل حتى التركيب والصيانة بأسعار منافسة وجودة لا تضاهى.
-          </p>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-14">
+          <SectionHeading
+            eyebrow="تخصصنا في الأعمال الخشبية"
+            title="حلول متكاملة من التصنيع حتى التركيب"
+            subtitle="ننفّذ كل مشروع مباشرة من ورشتنا بالمقاس والخامة المناسبة لاستخدامك ومكانك، بدون وسطاء."
+          />
+          <a
+            href="#contact"
+            onClick={() => trackGAEvent('quote_request_click', { source: 'services_header' })}
+            className="text-sm font-bold text-[#0f2b4c] hover:text-[#c97a16] border-b-2 border-[#0f2b4c] hover:border-[#c97a16] pb-1 inline-flex items-center gap-1.5 self-start md:self-end whitespace-nowrap transition-colors"
+          >
+            <span>احجز معاينة ومقايسة مجانية</span>
+            <ArrowLeft size={16} />
+          </a>
         </div>
 
-        <div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8"
-        >
-          {SERVICES_DATA.map((service) => (
-            <div
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {SERVICES_DATA.map((service, idx) => (
+            <motion.article
               key={service.id}
-              className="group bg-slate-50 border border-slate-100 p-7 rounded-3xl hover:bg-[#143d6a] hover:text-white transition-all duration-300 shadow-sm relative overflow-hidden flex flex-col justify-between"
+              initial={{ opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.55, delay: idx * 0.08, ease: ARCHITECTURAL_EASE }}
+              whileHover={{ y: -5 }}
+              className="group bg-[#faf8f5] border border-stone-200/90 hover:border-[#d98a22]/60 rounded-2xl overflow-hidden shadow-xs hover:shadow-[0_18px_40px_rgba(12,35,64,0.09)] transition-all duration-300 flex flex-col justify-between"
             >
               <div>
-                <div className="flex justify-between items-center mb-6">
-                  <div className="bg-white w-14 h-14 rounded-2xl flex items-center justify-center text-[#f39c12] group-hover:bg-[#f39c12] group-hover:text-white transition-colors duration-300 shadow-xs">
-                    {service.icon}
-                  </div>
-                  <span className="text-xs font-bold text-gray-500 group-hover:text-amber-200 bg-white/70 group-hover:bg-white/10 px-3 py-1 rounded-full">
-                    {service.tag}
+                <div className="relative aspect-[16/10] overflow-hidden bg-stone-200">
+                  <img
+                    src={service.image}
+                    alt={service.title}
+                    width={400}
+                    height={250}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c2340]/70 via-transparent to-transparent" />
+                  <span className="absolute top-3 right-3 bg-[#0c2340]/85 backdrop-blur-xs text-amber-300 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
+                    {service.num}
+                  </span>
+                  <span className="absolute bottom-3 right-3 text-[11px] font-bold text-white/95">
+                    {service.note}
                   </span>
                 </div>
-                
-                <h3 className="text-xl font-bold mb-3 transition-colors duration-300">{service.title}</h3>
-                <p className="text-gray-600 group-hover:text-gray-200 text-sm leading-relaxed mb-6">
-                  {service.description}
-                </p>
+
+                <div className="p-5 sm:p-6">
+                  <h3 className="text-lg font-black text-[#0f2b4c] group-hover:text-[#c97a16] transition-colors mb-2.5">
+                    {service.title}
+                  </h3>
+                  <p className="text-slate-600 text-sm leading-relaxed">
+                    {service.description}
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-4 border-t border-gray-200/60 group-hover:border-white/15 flex items-center justify-between">
-                <a 
+              <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-stone-200/80">
+                <a
                   href={`https://wa.me/${PHONE_NUMBER_INTL}?text=${encodeURIComponent(`مرحباً شركة الأمين للبرجولات، أريد الاستفسار عن خدمة: ${service.title}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackGAEvent('whatsapp_click', { source: 'services_card', service: service.title })}
                   aria-label={`استفسر عن خدمة ${service.title} عبر واتساب`}
-                  className="text-xs sm:text-sm font-bold text-[#143d6a] group-hover:text-[#f39c12] flex items-center gap-1.5 transition-colors"
+                  className="text-xs sm:text-sm font-bold text-[#0f2b4c] group-hover:text-[#c97a16] inline-flex items-center gap-1.5 transition-colors"
                 >
                   <span>استفسر عن الخدمة</span>
-                  <ArrowLeft size={16} />
+                  <ArrowLeft size={15} className="transition-transform duration-300 group-hover:-translate-x-1" />
                 </a>
               </div>
-            </div>
+            </motion.article>
           ))}
         </div>
       </div>

@@ -45,58 +45,63 @@ export async function compressImage(
           }
 
           const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
+          try {
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
 
-          if (!ctx) {
-            reject(new Error('فشل إنشاء محرك معالجة الصور (Canvas context)'));
-            return;
+            if (!ctx) {
+              reject(new Error('فشل إنشاء محرك معالجة الصور (Canvas context)'));
+              return;
+            }
+
+            // Use high-quality image smoothing
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, width, height);
+
+            // Try webp first, fallback to jpeg
+            let format = 'image/webp';
+            let quality = initialQuality;
+            let dataUrl = canvas.toDataURL(format, quality);
+
+            // If browser doesn't support webp export, toDataURL falls back to png
+            if (dataUrl.startsWith('data:image/png')) {
+              format = 'image/jpeg';
+              dataUrl = canvas.toDataURL(format, quality);
+            }
+
+            // Strict limit loop to fit within specified character size
+            let iterations = 0;
+            while (dataUrl.length > maxBase64Chars && quality > 0.35 && iterations < 6) {
+              quality -= 0.08;
+              dataUrl = canvas.toDataURL(format, quality);
+              iterations++;
+            }
+
+            // Convert dataUrl to Blob
+            const byteString = atob(dataUrl.split(',')[1]);
+            const mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+            const ab = new ArrayBuffer(byteString.length);
+            const ia = new Uint8Array(ab);
+            for (let i = 0; i < byteString.length; i++) {
+              ia[i] = byteString.charCodeAt(i);
+            }
+            const blob = new Blob([ab], { type: mimeString });
+            const compressedSizeKb = Math.round(blob.size / 1024);
+
+            resolve({
+              dataUrl,
+              blob,
+              originalSizeKb,
+              compressedSizeKb,
+              width,
+              height
+            });
+          } finally {
+            canvas.width = 0;
+            canvas.height = 0;
           }
-
-          // Use high-quality image smoothing
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, width, height);
-
-          // Try webp first, fallback to jpeg
-          let format = 'image/webp';
-          let quality = initialQuality;
-          let dataUrl = canvas.toDataURL(format, quality);
-
-          // If browser doesn't support webp export, toDataURL falls back to png
-          if (dataUrl.startsWith('data:image/png')) {
-            format = 'image/jpeg';
-            dataUrl = canvas.toDataURL(format, quality);
-          }
-
-          // Strict limit loop to fit within specified character size
-          let iterations = 0;
-          while (dataUrl.length > maxBase64Chars && quality > 0.35 && iterations < 6) {
-            quality -= 0.08;
-            dataUrl = canvas.toDataURL(format, quality);
-            iterations++;
-          }
-
-          // Convert dataUrl to Blob
-          const byteString = atob(dataUrl.split(',')[1]);
-          const mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
-          const ab = new ArrayBuffer(byteString.length);
-          const ia = new Uint8Array(ab);
-          for (let i = 0; i < byteString.length; i++) {
-            ia[i] = byteString.charCodeAt(i);
-          }
-          const blob = new Blob([ab], { type: mimeString });
-          const compressedSizeKb = Math.round(blob.size / 1024);
-
-          resolve({
-            dataUrl,
-            blob,
-            originalSizeKb,
-            compressedSizeKb,
-            width,
-            height
-          });
         } catch (err) {
           reject(err);
         }
@@ -154,41 +159,46 @@ export async function compressDataUrl(
         }
 
         const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve({ dataUrl, blob: new Blob() });
-          return;
+        try {
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve({ dataUrl, blob: new Blob() });
+            return;
+          }
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, width, height);
+
+          let format = 'image/webp';
+          let quality = initialQuality;
+          let resultUrl = canvas.toDataURL(format, quality);
+          if (resultUrl.startsWith('data:image/png')) {
+            format = 'image/jpeg';
+            resultUrl = canvas.toDataURL(format, quality);
+          }
+
+          let iterations = 0;
+          while (resultUrl.length > maxBase64Chars && quality > 0.35 && iterations < 6) {
+            quality -= 0.08;
+            resultUrl = canvas.toDataURL(format, quality);
+            iterations++;
+          }
+
+          const byteString = atob(resultUrl.split(',')[1]);
+          const mimeString = resultUrl.split(',')[0].split(':')[1].split(';')[0];
+          const ab = new ArrayBuffer(byteString.length);
+          const ia = new Uint8Array(ab);
+          for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
+          const blob = new Blob([ab], { type: mimeString });
+
+          resolve({ dataUrl: resultUrl, blob });
+        } finally {
+          canvas.width = 0;
+          canvas.height = 0;
         }
-
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, width, height);
-
-        let format = 'image/webp';
-        let quality = initialQuality;
-        let resultUrl = canvas.toDataURL(format, quality);
-        if (resultUrl.startsWith('data:image/png')) {
-          format = 'image/jpeg';
-          resultUrl = canvas.toDataURL(format, quality);
-        }
-
-        let iterations = 0;
-        while (resultUrl.length > maxBase64Chars && quality > 0.35 && iterations < 6) {
-          quality -= 0.08;
-          resultUrl = canvas.toDataURL(format, quality);
-          iterations++;
-        }
-
-        const byteString = atob(resultUrl.split(',')[1]);
-        const mimeString = resultUrl.split(',')[0].split(':')[1].split(';')[0];
-        const ab = new ArrayBuffer(byteString.length);
-        const ia = new Uint8Array(ab);
-        for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
-        const blob = new Blob([ab], { type: mimeString });
-
-        resolve({ dataUrl: resultUrl, blob });
       } catch {
         resolve({ dataUrl, blob: new Blob() });
       }

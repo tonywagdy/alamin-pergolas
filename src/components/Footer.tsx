@@ -4,7 +4,7 @@ import { LOGO_URL, PHONE_NUMBER_INTL, PHONE_NUMBER_LOCAL, trackGAEvent } from '.
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#0e2c4d] text-white py-14 border-t border-white/10">
+    <footer className="bg-[#0e2c4d] text-white pt-14 pb-24 sm:pb-14 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 text-right pb-10 border-b border-white/10">
           {/* Col 1: Brand Info */}
@@ -74,8 +74,8 @@ export const Footer: React.FC = () => {
               <li><a href="/#about" className="hover:text-amber-300 transition-colors">من نحن</a></li>
               <li><a href="/roof-pergolas" className="hover:text-amber-300">برجولات روف</a></li>
               <li><a href="/garden-pergolas" className="hover:text-amber-300">برجولات حدائق</a></li>
-              <li><a href="/privacy.html" className="hover:text-amber-300">سياسة الخصوصية</a></li>
-              <li><button type="button" onClick={() => window.dispatchEvent(new Event('alamin-open-consent'))} className="underline">اختيارات ملفات القياس</button></li>
+              <li><a href="/privacy.html" className="hover:text-amber-300 transition-colors">سياسة الخصوصية</a></li>
+              <li><button type="button" onClick={() => window.dispatchEvent(new Event('alamin-open-consent'))} className="hover:text-amber-300 transition-colors cursor-pointer">اختيارات ملفات القياس</button></li>
               <li><a href="/#faq" className="hover:text-amber-300 transition-colors">الأسئلة الشائعة</a></li>
             </ul>
           </div>

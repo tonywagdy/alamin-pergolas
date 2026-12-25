@@ -5,9 +5,12 @@
   --font-serif: "Amiri", "Traditional Arabic", "Times New Roman", serif;
 
   --color-brand-blue: #143d6a;
+  --color-navy-deep: #0c2340;
   --color-brand-orange: #f39c12;
+  --color-timber: #c97a16;
   --color-brand-light: #ffcc33;
-  --color-sand: #f8f9fa;
+  --color-sand: #faf8f5;
+  --color-linen: #f3efe8;
 }
 
 body {
@@ -15,25 +18,60 @@ body {
   background-color: var(--color-sand);
   color: var(--color-brand-blue);
   direction: rtl;
+  -webkit-font-smoothing: antialiased;
 }
 
 .serif {
   font-family: var(--font-serif);
 }
 
-/* Custom utility for glass effect */
-.glass {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+/* Subtle architectural blueprint grid for dark showcase sections */
+.arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
+
+/* Subtle warm architectural grid for light linen sections */
+.arch-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(20, 61, 106, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 61, 106, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Smooth shimmer skeleton for unified gallery loading */
+@keyframes shimmerSlide {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.shimmer-card {
+  background: linear-gradient(90deg, #eae5dc 25%, #f5f2eb 50%, #eae5dc 75%);
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.5s ease-in-out infinite;
+}
+
+/* Slow architectural Ken Burns motion for Hero backdrop */
+@keyframes heroSlowDrift {
+  0% { transform: scale(1.03) translate3d(0, 0, 0); }
+  100% { transform: scale(1.1) translate3d(-1%, -0.8%, 0); }
+}
+.hero-ken-burns {
+  animation: heroSlowDrift 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Hide scrollbars cleanly where horizontal strips are used */
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
 
 /* Smooth scroll */
 html {
   scroll-behavior: smooth;
 }
 
-section[id] { scroll-margin-top: 5.5rem; }
+section[id] { scroll-margin-top: 5.25rem; }
 @media (max-width: 639px) {
   #contact input, #contact select, #contact textarea { font-size: 16px; }
 }
@@ -42,5 +80,6 @@ section[id] { scroll-margin-top: 5.5rem; }
 .skip-link:focus { top: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .hero-ken-burns, .shimmer-card { animation: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

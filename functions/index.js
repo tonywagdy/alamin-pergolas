@@ -47,3 +47,44 @@ exports.chatWithAssistant = onRequest({
     return res.json({ reply: response.text || 'تواصل معنا على 01017919385 لطلب عرض سعر.' });
   } catch { return res.status(503).json({ error: 'تعذر الاتصال بالخدمة. يرجى التواصل معنا مباشرة.' }); }
 });
+
+const {onCall,HttpsError}=require('firebase-functions/v2/https');
+const {FieldValue}=require('firebase-admin/firestore');
+const {intake}=require('./intake');
+exports.createLead=onCall({
+  enforceAppCheck:true, cors:allowedOrigins, secrets:['LEAD_RATE_SECRET'], maxInstances:3, timeoutSeconds:25
+}, async request=>{
+  const db=getFirestore(getApps()[0], 'ai-studio-c9dea870-1bc9-4dc9-9cf3-99089ddb6a4a');
+  try{
+    return await intake(request.data,{
+      ip:request.rawRequest.ip,secret:process.env.LEAD_RATE_SECRET,
+      doc:path=>db.doc(path),transaction:fn=>db.runTransaction(fn),time:()=>FieldValue.serverTimestamp()
+    });
+  }catch(error){
+    const code=['invalid-argument','resource-exhausted','already-exists','unavailable'].includes(error.code)?error.code:'internal';
+    throw new HttpsError(code,'Request could not be confirmed');
+  }
+});
+
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { processLeadOutbox } = require('./notify');
+exports.notifyNewLead = onDocumentCreated({
+  document: '_lead_outbox/{requestId}',
+  database: 'ai-studio-c9dea870-1bc9-4dc9-9cf3-99089ddb6a4a',
+  maxInstances: 2,
+  timeoutSeconds: 20
+}, async (event) => {
+  const requestId = event.params?.requestId;
+  const db = getFirestore(getApps()[0], 'ai-studio-c9dea870-1bc9-4dc9-9cf3-99089ddb6a4a');
+  return processLeadOutbox(requestId, {
+    doc: (path) => db.doc(path),
+    transaction: (fn) => db.runTransaction(fn),
+    time: () => FieldValue.serverTimestamp(),
+    config: {
+      telegramBotToken: process.env.TELEGRAM_BOT_TOKEN,
+      telegramChatId: process.env.TELEGRAM_CHAT_ID,
+      webhookUrl: process.env.LEAD_WEBHOOK_URL,
+      webhookSecret: process.env.LEAD_WEBHOOK_SECRET
+    }
+  });
+});

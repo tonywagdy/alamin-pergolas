@@ -1,3 +1,4 @@
+import { beginRequest } from '../utils/leadTransport';
 import React, { useState, useRef, useEffect } from 'react';
 import { Phone, MessageCircle, MapPin, CheckCircle, Send, ShieldCheck } from 'lucide-react';
 import { PHONE_NUMBER_INTL, PHONE_NUMBER_LOCAL, trackGAEvent } from '../data';
@@ -47,12 +48,8 @@ export const Contact: React.FC<{ initialService?: string }> = ({ initialService 
     const key = JSON.stringify(data);
     try {
       if (!pending.current || pending.current.key !== key) {
-        const [{ db }, { collection, doc, setDoc, serverTimestamp }] = await Promise.all([import('../firebase'), import('firebase/firestore')]);
-        const ref = doc(collection(db, 'leads'));
-        pending.current = { key, id: ref.id, data, write: setDoc(ref, {
-          ...data, createdAt: serverTimestamp(), status: 'new', privacyConsent: true,
-          landingPage: window.location.pathname === '/roof-pergolas' ? 'roof' : window.location.pathname === '/garden-pergolas' ? 'garden' : 'home'
-        }) };
+        const page = window.location.pathname === '/roof-pergolas' ? 'roof' : window.location.pathname === '/garden-pergolas' ? 'garden' : 'home';
+        pending.current = { key, data, ...await beginRequest(data, page) };
         // Preserve timeouts for retry, but clear a definitively rejected write.
         const request = pending.current;
         request.write.catch(() => { if (pending.current === request) pending.current = null; });
@@ -78,15 +75,16 @@ export const Contact: React.FC<{ initialService?: string }> = ({ initialService 
   };
 
   return (
-    <section id="contact" className="py-24 bg-[#143d6a] text-white overflow-hidden">
+    <section id="contact" className="py-20 sm:py-24 bg-[#0c2340] arch-grid text-white overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           {/* Contact Details & Info */}
           <div className="text-right">
-            <span className="inline-block text-xs sm:text-sm font-bold text-amber-300 uppercase tracking-widest mb-3 bg-white/10 px-4 py-1.5 rounded-full">
-              تواصل معنا فوراً
-            </span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mb-6 leading-tight">
+            <div className="inline-flex items-center gap-3 mb-4">
+              <span className="h-[2px] w-8 bg-[#f39c12] rounded-full" aria-hidden="true" />
+              <span className="text-xs sm:text-sm font-bold text-amber-300 tracking-wide">تواصل مباشر</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-[2.6rem] font-black mb-5 leading-tight">
               جاهزون لخدمتك وتنفيذ مشروعك بأعلى دقة
             </h2>
             <p className="text-base sm:text-lg text-gray-200 mb-10 leading-relaxed font-light">
@@ -237,14 +235,20 @@ export const Contact: React.FC<{ initialService?: string }> = ({ initialService 
                     rows={3}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full bg-slate-50 border border-gray-200 rounded-xl p-3.5 focus:border-[#f39c12] focus:ring-1 focus:ring-[#f39c12] outline-none text-sm font-medium"
+                    className="w-full bg-slate-50 border border-gray-200 rounded-xl p-3.5 focus:border-[#f39c12] focus:ring-1 focus:ring-[#f39c12] outline-none text-sm font-medium resize-none"
                     placeholder="المساحة التقريبية، مكان التنفيذ، أو أي مواصفات ترغب بها..."
                   ></textarea>
                 </div>
 
-                <label className="flex gap-2 items-start text-sm text-gray-600">
-                  <input type="checkbox" required checked={privacyAccepted} onChange={e => setPrivacyAccepted(e.target.checked)} className="mt-1" />
-                  <span>أوافق على استخدام بياناتي للتواصل بشأن طلبي وفق <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="underline text-[#143d6a]">سياسة الخصوصية</a>.</span>
+                <label className="flex gap-3 items-start text-sm text-gray-700 py-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={privacyAccepted}
+                    onChange={e => setPrivacyAccepted(e.target.checked)}
+                    className="mt-0.5 w-5 h-5 shrink-0 accent-[#0f2b4c] rounded cursor-pointer"
+                  />
+                  <span className="leading-relaxed">أوافق على استخدام بياناتي للتواصل بشأن طلبي وفق <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="underline font-bold text-[#143d6a]">سياسة الخصوصية</a>.</span>
                 </label>
                 </fieldset>
                 {error && <div role="alert" className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800">
