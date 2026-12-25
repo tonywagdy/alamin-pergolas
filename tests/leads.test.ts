@@ -102,3 +102,102 @@ test("pending deletion preserves cloud details when a stale local match appears"
   const stale = { id: "a", message: "local" };
   assert.deepEqual(retainPendingLead([stale], pending), [pending]);
 });
+test('pending deletion renders one cloud row despite repeated stale IDs', () => {
+  const pending = { id:'a', message:'confirmed source' };
+  const stale = { id:'a', message:'stale' };
+  const other = { id:'b', message:'independent' };
+  const rows = [stale, other, stale];
+  assert.deepEqual(retainPendingLead(rows,pending),[pending,other]);
+  assert.equal(rows.length,3);
+});
+
+import {operationId} from '../src/utils/leadTransport';
+test('retry ID persists until confirmation without storing the form',async()=>{
+ const storage=new Map<string,string>();
+ const cache={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)} satisfies Pick<Storage,'getItem'|'setItem'|'removeItem'>;
+ const a=await operationId('private demo',cache);
+ assert.equal((await operationId('private demo',cache)).id,a.id);
+ assert.notEqual((await operationId('other',cache)).id,a.id);
+ assert.ok(!JSON.stringify([...storage]).includes('private demo'));
+ a.complete();
+ assert.notEqual((await operationId('private demo',cache)).id,a.id);
+});
+
+import {initialDeal,checkedDeal,csvCell,dealStatus,isFollowUpDue,summarizeCrmPipeline} from '../src/utils/deals';
+import {matchesLeadQuery,adminRows} from '../src/utils/leads';
+import {deleteActivities} from '../src/utils/activityDeletion';
+import {STORAGE_KEYS} from '../src/utils/gallerySync';
+import intakeModule from '../functions/intake.js';
+test('CRM rejects conflicting revisions, invalid calendar dates and prices',()=>{
+ const fresh=initialDeal('new');
+ assert.throws(()=>checkedDeal(fresh,2));
+ assert.throws(()=>checkedDeal({...fresh,visit:'2026-02-30'},0));
+ assert.throws(()=>checkedDeal({...fresh,quote:'-120'},0));
+ assert.equal(checkedDeal({...fresh,archived:true},0).revision,1);
+ assert.equal(dealStatus('تم التسليم'),'closed');
+ assert.equal(csvCell('=SUM(A1)'),'"\'=SUM(A1)"');
+ assert.equal(csvCell(' +1+1'),'"\' +1+1"');
+ assert.equal(csvCell('@cmd'),'"\'@cmd"');
+ assert.equal(csvCell('-10'),'"\'-10"');
+});
+
+test('CRM pipeline summary, due follow-ups and expanded lead search work accurately',()=>{
+ const rows=adminRows([
+  {id:'l1',name:'أحمد',phone:'01011111111',city:'الشيخ زايد',service:'برجولة روف وأسطح',message:'مساحة 30 متر',createdAt:'2026-12-20',status:'contacted',
+   deal:{...initialDeal('contacted'),stage:'عرض سعر',quote:'45000',followUp:'2026-12-24',visit:'2026-12-26',owner:'م/ كريم',notes:'يفضل خشب عزيزي'}},
+  {id:'l2',name:'منى',phone:'01122222222',city:'التجمع الخامس',service:'برجولة حديقة وفلل',message:'',createdAt:'2026-12-21',status:'closed',
+   deal:{...initialDeal('closed'),stage:'تم التعاقد',contract:'85000',followUp:'2026-12-20'}},
+  {id:'l3',name:'محمود',phone:'01233333333',city:'المعادي',service:'أعمال خشبية وبوابات مخصصة',message:'',createdAt:'2026-12-22',status:'contacted',
+   deal:{...initialDeal('contacted'),stage:'متابعة',archived:true,contract:'999999',followUp:'2026-12-01'}}
+ ],[{id:'legacy-1',name:'قديم',phone:'01500000000',city:'أكتوبر',service:'برجولة روف وأسطح',message:'',createdAt:'2025-01-01',status:'new'}]);
+
+ const summary=summarizeCrmPipeline(rows,'2026-12-25');
+ assert.equal(summary.totalActive,2);
+ assert.equal(summary.scheduledVisits,1);
+ assert.equal(summary.quotedCount,1);
+ assert.equal(summary.contractedCount,1);
+ assert.equal(summary.contractValueEgp,85000);
+ assert.equal(summary.dueFollowUps,2);
+ assert.equal(summary.conversionRate,50);
+ assert.equal(isFollowUpDue(rows[0].deal,'2026-12-25'),true);
+ assert.equal(isFollowUpDue(rows[1].deal,'2026-12-25'),true);
+ assert.equal(isFollowUpDue({...rows[0].deal!,stage:'تم التسليم'},'2026-12-25'),false);
+ assert.equal(matchesLeadQuery(rows[0],'الشيخ زايد'),true);
+ assert.equal(matchesLeadQuery(rows[0],'كريم'),true);
+ assert.equal(matchesLeadQuery(rows[0],'خشب عزيزي'),true);
+ assert.equal(matchesLeadQuery(rows[0],'التجمع'),false);
+});
+
+test('deleteActivities enforces confirmed IDs, 450 cap, pending queue check and safe cache cleanup',async()=>{
+ const store=new Map<string,string>();
+ const storage={
+  getItem:(k:string)=>store.get(k)??null,
+  setItem:(k:string,v:string)=>store.set(k,v)
+ } as unknown as Storage;
+ const confirmed=new Set(['a1','a2']);
+ await assert.rejects(deleteActivities(['unconfirmed'],confirmed,storage,async()=>{}),/Unconfirmed activity/);
+ const tooMany=Array.from({length:451},(_,i)=>'k'+i);
+ await assert.rejects(deleteActivities(tooMany,new Set(tooMany),storage,async()=>{}),/Unsupported batch size/);
+ store.set(STORAGE_KEYS.ACTIVITY_QUEUE,JSON.stringify([{id:'a1'}]));
+ await assert.rejects(deleteActivities(['a1'],confirmed,storage,async()=>{}),/Pending sync/);
+ store.set(STORAGE_KEYS.ACTIVITY_QUEUE,'[]');
+ store.set(STORAGE_KEYS.ACTIVITY_LOG,JSON.stringify([{id:'a1'},{id:'a2'},{id:'keep'}]));
+ let deleted:string[]=[];
+ assert.equal(await deleteActivities(['a1','a2'],confirmed,storage,async keys=>{deleted=keys;}),true);
+ assert.deepEqual(deleted,['a1','a2']);
+ assert.deepEqual(JSON.parse(store.get(STORAGE_KEYS.ACTIVITY_LOG)!),[{id:'keep'}]);
+});
+
+test('Cloud Function intake.validate enforces strict schema and rejects bad inputs',()=>{
+ const ok={
+  name:'  أحمد محمد  ',phone:'01012345678',city:' القاهرة ',service:'برجولة روف وأسطح',
+  message:'تفاصيل',landingPage:'roof',privacyConsent:true,requestId:'550e8400-e29b-41d4-a716-446655440000'
+ };
+ const parsed=intakeModule.validate(ok) as { requestId: string; lead: Record<string, unknown> };
+ assert.equal(parsed.lead.name,'أحمد محمد');
+ assert.equal(parsed.lead.city,'القاهرة');
+ assert.equal(parsed.lead.status,'new');
+ assert.throws(()=>intakeModule.validate({...ok,extra:'no'}),/invalid-argument/);
+ assert.throws(()=>intakeModule.validate({...ok,requestId:'not-a-uuid'}),/invalid-argument/);
+ assert.throws(()=>intakeModule.validate({...ok,privacyConsent:false}),/invalid-argument/);
+});

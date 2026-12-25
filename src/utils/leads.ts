@@ -1,3 +1,4 @@
+import type { Lead } from '../types';
 export const LEAD_SERVICES = [
   "برجولة حديقة وفلل",
   "برجولة روف وأسطح",
@@ -90,9 +91,11 @@ export function retainPendingLead<T extends { id: string }>(
   pending: T | null,
 ): T[] {
   if (!pending) return items;
-  return items.some((item) => item.id === pending.id)
-    ? items.map((item) => (item.id === pending.id ? pending : item))
-    : [pending, ...items];
+  const index = items.findIndex(item => item.id === pending.id);
+  if (index === -1) return [pending, ...items];
+  return items.flatMap((item, i) =>
+    i === index ? [pending] : item.id === pending.id ? [] : [item]
+  );
 }
 export function mergeLeadItems<T extends { id?: string }>(
   remote: T[],
@@ -104,4 +107,37 @@ export function mergeLeadItems<T extends { id?: string }>(
       (item) => !item.id || !remote.some((entry) => entry.id === item.id),
     ),
   ];
+}
+export type AdminLead = Lead & { localOnly: boolean; rowKey: string };
+
+export function adminRows(remote: Lead[], stored: unknown): AdminLead[] {
+  const cloud = remote.map(row => ({ ...row, localOnly: false, rowKey: 'cloud:' + row.id }));
+  const local: AdminLead[] = [];
+  if (Array.isArray(stored)) stored.forEach((row, index) => {
+    if (!row || typeof row.name !== 'string' || typeof row.phone !== 'string') return;
+    const str = (v: unknown) => typeof v === 'string' ? v : '';
+    local.push({
+      id: str(row.id), name: row.name, phone: row.phone, service: str(row.service),
+      message: str(row.message), city: str(row.city), createdAt: str(row.createdAt),
+      status: row.status === 'closed' || row.status === 'contacted' ? row.status : 'new',
+      localOnly: true, rowKey: 'legacy:' + index
+    });
+  });
+  return mergeLeadItems<AdminLead>(cloud, local);
+}
+
+export function matchesLeadQuery(lead: AdminLead, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const fields = [
+    lead.name,
+    lead.phone,
+    lead.city,
+    lead.service,
+    lead.message,
+    lead.deal?.owner,
+    lead.deal?.stage,
+    lead.deal?.notes
+  ];
+  return fields.some(v => typeof v === 'string' && v.toLowerCase().includes(q));
 }
