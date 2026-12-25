@@ -5,8 +5,9 @@ import { PHONE_NUMBER_INTL, trackGAEvent } from '../data';
 import { ARCHITECTURAL_EASE } from './MotionPrimitives';
 
 export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
+  const source = kind === 'roof' ? 'hero_roof' : kind === 'garden' ? 'hero_garden' : 'hero';
   const handleWhatsAppClick = () => {
-    trackGAEvent('whatsapp_click', { source: 'hero' });
+    trackGAEvent('whatsapp_click', { source });
   };
 
   const titleLine =
@@ -16,6 +17,28 @@ export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
       ? 'برجولات حدائق وفلل'
       : 'الأمين للبرجولات';
 
+  const subtitleText =
+    kind === 'roof'
+      ? 'نحوّل سطح فيلتك أو شقتك إلى جلسة روف فاخرة ومظللة طوال العام — أخشاب طبيعية معالجة وعزل متكامل ضد الشمس المباشرة والأمطار، مع معاينة ومقايسة واضحة قبل التنفيذ.'
+      : kind === 'garden'
+      ? 'تصميم وتنفيذ برجولات حدائق وفلل بأخشاب طبيعية معالجة ودهانات إيطالية عازلة — جلسة عائلية مريحة بتفصيل هندسي يناسب مساحة حديقتك مع معاينة ومقايسة واضحة.'
+      : 'نحوّل الروف أو الحديقة إلى جلسة خارجية عملية تدوم سنوات — أخشاب طبيعية معالجة ضد الشمس والمطر ودهانات عازلة إيطالية مع معاينة ومقايسة واضحة قبل التنفيذ.';
+
+  const whatsappMessage =
+    kind === 'roof'
+      ? 'مرحباً شركة الأمين للبرجولات، أود الاستفسار عن برجولات روف وأسطح وطلب معاينة مجانية.'
+      : kind === 'garden'
+      ? 'مرحباً شركة الأمين للبرجولات، أود الاستفسار عن برجولات حدائق وفلل وطلب معاينة مجانية.'
+      : 'مرحباً شركة الأمين للبرجولات، أود الاستفسار عن تفاصيل وطلب معاينة مجانية.';
+
+  const heroImage = kind === 'roof' ? '/roof-hero.webp' : '/hero-pergola.webp';
+  const heroAlt =
+    kind === 'roof'
+      ? 'برجولة روف وأسطح خشبية فاخرة بإضاءة دافئة من تنفيذ الأمين للبرجولات'
+      : kind === 'garden'
+      ? 'برجولة حديقة وفيلا خشبية فاخرة من تنفيذ الأمين للبرجولات'
+      : 'برجولات خشبية فاخرة للحدائق والروفات من تنفيذ الأمين للبرجولات';
+
   return (
     <section
       id="home"
@@ -24,8 +47,8 @@ export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
       {/* Architectural backdrop with subtle slow drift */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         <img
-          src={kind === 'roof' ? '/input_file_1.webp' : '/hero-pergola.webp'}
-          alt="برجولات خشبية فاخرة للحدائق والروفات من تنفيذ الأمين للبرجولات"
+          src={heroImage}
+          alt={heroAlt}
           className="w-full h-full object-cover object-left sm:object-center hero-ken-burns"
           fetchPriority="high"
           decoding="sync"
@@ -69,7 +92,7 @@ export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
             transition={{ duration: 0.65, delay: 0.16, ease: ARCHITECTURAL_EASE }}
             className="text-sm sm:text-lg text-slate-200/95 mb-7 sm:mb-8 leading-relaxed max-w-xl"
           >
-            نحوّل الروف أو الحديقة إلى جلسة خارجية عملية تدوم سنوات — أخشاب طبيعية معالجة ضد الشمس والمطر ودهانات عازلة إيطالية مع معاينة ومقايسة واضحة قبل التنفيذ.
+            {subtitleText}
           </motion.p>
 
           <motion.div
@@ -80,7 +103,7 @@ export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
           >
             <a
               href="#contact"
-              onClick={() => trackGAEvent('quote_request_click', { source: 'hero' })}
+              onClick={() => trackGAEvent('quote_request_click', { source })}
               className="group bg-[#f39c12] hover:bg-[#e08b08] text-[#0c2340] px-7 py-3.5 rounded-xl text-sm sm:text-base font-extrabold transition-all text-center shadow-[0_10px_28px_rgba(243,156,18,0.28)] flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <span>اطلب عرض سعر ومعاينة</span>
@@ -88,7 +111,7 @@ export const Hero: React.FC<{ kind?: 'roof' | 'garden' }> = ({ kind }) => {
             </a>
 
             <a
-              href={`https://wa.me/${PHONE_NUMBER_INTL}?text=${encodeURIComponent('مرحباً شركة الأمين للبرجولات، أود الاستفسار عن تفاصيل وطلب معاينة مجانية.')}`}
+              href={`https://wa.me/${PHONE_NUMBER_INTL}?text=${encodeURIComponent(whatsappMessage)}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleWhatsAppClick}

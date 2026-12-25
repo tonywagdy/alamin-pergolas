@@ -51,6 +51,7 @@ export const Services: React.FC = () => {
           />
           <a
             href="#contact"
+            onClick={() => trackGAEvent('quote_request_click', { source: 'services_header' })}
             className="text-sm font-bold text-[#0f2b4c] hover:text-[#c97a16] border-b-2 border-[#0f2b4c] hover:border-[#c97a16] pb-1 inline-flex items-center gap-1.5 self-start md:self-end whitespace-nowrap transition-colors"
           >
             <span>احجز معاينة ومقايسة مجانية</span>

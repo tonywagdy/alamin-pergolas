@@ -17,8 +17,8 @@ function landingMetadata(): Plugin {
     closeBundle() {
       const html = readFileSync(path.join(directory, 'dist/index.html'), 'utf8');
       for (const page of [
-        { slug: 'roof-pergolas', title: 'برجولات روف وأسطح | تصميم وتنفيذ حسب المقاس | الأمين للبرجولات', description: 'تصميم وتنفيذ برجولات روف وأسطح بخشب معالج وخيارات تشطيب تناسب مساحتك. شاهد أعمالنا واطلب عرض سعر ومعاينة من الأمين للبرجولات.', image: 'input_file_1.webp' },
-        { slug: 'garden-pergolas', title: 'برجولات حدائق وفلل | تصميم وتنفيذ حسب المقاس | الأمين للبرجولات', description: 'برجولات خشبية للحدائق والفلل بتصميم مناسب للمساحة والاستخدام. شاهد نماذج الأعمال واطلب عرض سعر ومعاينة من الأمين للبرجولات.', image: 'input_file_0.webp' }
+        { slug: 'roof-pergolas', title: 'برجولات روف وأسطح | تصميم وتنفيذ حسب المقاس | الأمين للبرجولات', description: 'تصميم وتنفيذ برجولات روف وأسطح بخشب معالج وخيارات تشطيب تناسب مساحتك. شاهد أعمالنا واطلب عرض سعر ومعاينة من الأمين للبرجولات.', image: 'roof-hero.webp' },
+        { slug: 'garden-pergolas', title: 'برجولات حدائق وفلل | تصميم وتنفيذ حسب المقاس | الأمين للبرجولات', description: 'برجولات خشبية للحدائق والفلل بتصميم مناسب للمساحة والاستخدام. شاهد نماذج الأعمال واطلب عرض سعر ومعاينة من الأمين للبرجولات.', image: 'hero-pergola.webp' }
       ]) {
         let content = html.replace(/<title>.*?<\/title>/, `<title>${page.title}</title>`)
           .replace(/(<meta name="description" content=")[^"]*/, `$1${page.description}`)

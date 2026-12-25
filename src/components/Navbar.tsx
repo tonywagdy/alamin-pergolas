@@ -79,6 +79,7 @@ export const Navbar: React.FC = () => {
             <div className="flex items-center gap-2.5 shrink-0">
               <a
                 href="#contact"
+                onClick={() => trackGAEvent('quote_request_click', { source: 'navbar' })}
                 className="text-[#0f2b4c] hover:text-[#c97a16] border border-stone-300 hover:border-[#d98a22] px-3.5 py-2 rounded-xl font-bold text-xs xl:text-sm whitespace-nowrap transition-colors"
               >
                 عرض سعر
@@ -149,7 +150,10 @@ export const Navbar: React.FC = () => {
               ))}
               <a
                 href="#contact"
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  trackGAEvent('quote_request_click', { source: 'navbar_mobile' });
+                  setIsOpen(false);
+                }}
                 className="block py-3 px-2 text-base font-bold text-[#c97a16] border-b border-stone-100"
               >
                 طلب معاينة وعرض سعر

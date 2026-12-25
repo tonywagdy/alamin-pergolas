@@ -90,6 +90,7 @@ export const About: React.FC = () => {
               </a>
               <a
                 href="#contact"
+                onClick={() => trackGAEvent('quote_request_click', { source: 'about' })}
                 className="text-[#0f2b4c] hover:text-[#c97a16] font-bold text-sm sm:text-base border-b-2 border-[#0f2b4c] hover:border-[#c97a16] pb-0.5 transition-colors"
               >
                 احجز معاينة مجانية لمشروعك

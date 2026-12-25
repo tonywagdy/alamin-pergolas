@@ -91,7 +91,7 @@ export default function App() {
           </main>
 
           <Footer />
-          <WhatsAppButton />
+          <WhatsAppButton kind={kind} />
           <PublicMeasurement />
           <MeasurementConsent />
         </div>
