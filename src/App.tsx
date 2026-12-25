@@ -5,7 +5,6 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { Services } from './components/Services';
 import { Gallery } from './components/Gallery';
-import { WoodComparison } from './components/WoodComparison';
 import { WorkSteps } from './components/WorkSteps';
 import { BeforeAfter } from './components/BeforeAfter';
 import { About } from './components/About';
@@ -84,7 +83,6 @@ export default function App() {
             <Hero kind={kind} />
             {!kind && <Services />}
             <Gallery initialCategory={kind === 'roof' ? 'برجولات روف' : kind === 'garden' ? 'برجولات حدائق' : 'الكل'} />
-            <WoodComparison />
             <WorkSteps />
             <BeforeAfter />
             <About />
