@@ -1,3 +1,4 @@
+import { mergeLeadItems } from '../utils/leads';
 import { finishLeadDeletion, retainPendingLead } from '../utils/leads';
 import staticComparison from '../before-after-static.json';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -224,12 +225,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
         const stored = localStorage.getItem('alamin_local_leads');
         if (stored) {
           const localItems: Lead[] = JSON.parse(stored);
-          const merged = [...items];
-          localItems.forEach(local => {
-            if (!merged.some(m => m.phone === local.phone && m.name === local.name)) {
-              merged.push(local);
-            }
-          });
+          const merged = mergeLeadItems(items, localItems);
           setLeads(retainPendingLead(merged, pendingDeletionRef.current));
           return;
         }

@@ -1,3 +1,4 @@
+import { mergeLeadItems } from '../src/utils/leads';
 import { finishLeadDeletion, retainPendingLead } from '../src/utils/leads';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,4 +85,20 @@ test("pending item is retained by ID without removing similar items", () => {
     pending,
     other,
   ]);
+});
+test("merge keeps similar leads with different IDs and prefers the remote match", () => {
+  const remote = { id: "a", name: "same", phone: "same" };
+  const match = { ...remote, name: "stale" };
+  const other = { id: "b", name: "same", phone: "same" };
+  const unknown = { id: "", name: "same", phone: "same" };
+  assert.deepEqual(mergeLeadItems([remote], [match, other, unknown]), [
+    remote,
+    other,
+    unknown,
+  ]);
+});
+test("pending deletion preserves cloud details when a stale local match appears", () => {
+  const pending = { id: "a", message: "cloud" };
+  const stale = { id: "a", message: "local" };
+  assert.deepEqual(retainPendingLead([stale], pending), [pending]);
 });
