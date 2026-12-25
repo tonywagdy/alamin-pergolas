@@ -1,3 +1,4 @@
+import { finishLeadDeletion, retainPendingLead } from '../src/utils/leads';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizePhone, validateLead, awaitLeadConfirmation, withLeadDocumentId } from '../src/utils/leads';
@@ -42,3 +43,45 @@ test('unconfigured or rejected measurement never loads a Google script or sends 
   assert.equal((globalThis as any).window.dataLayer.some((item: unknown[]) => item[0] === 'event'), false);
 });
 test('document ID overrides any stored id field', () => { assert.deepEqual(withLeadDocumentId('doc-1', { id: 'wrong', name: 'Sample' }), { id: 'doc-1', name: 'Sample' }); });
+test("remote confirmation precedes local removal", async () => {
+  let resolve!: () => void;
+  let removed = false;
+  const remote = new Promise<void>((r) => {
+    resolve = r;
+  });
+  const result = finishLeadDeletion(remote, () => {
+    removed = true;
+  });
+  await Promise.resolve();
+  assert.equal(removed, false);
+  resolve();
+  assert.equal(await result, true);
+  assert.equal(removed, true);
+});
+test("rejected deletion preserves local item", async () => {
+  let removed = false;
+  await assert.rejects(
+    finishLeadDeletion(Promise.reject(new Error("denied")), () => {
+      removed = true;
+    }),
+    /denied/,
+  );
+  assert.equal(removed, false);
+});
+test("local cleanup failure is reported after remote success", async () => {
+  assert.equal(
+    await finishLeadDeletion(Promise.resolve(), () => {
+      throw new Error("storage");
+    }),
+    false,
+  );
+});
+test("pending item is retained by ID without removing similar items", () => {
+  const pending = { id: "a", name: "same", phone: "same" };
+  const other = { id: "b", name: "same", phone: "same" };
+  assert.deepEqual(retainPendingLead([other], pending), [pending, other]);
+  assert.deepEqual(retainPendingLead([pending, other], pending), [
+    pending,
+    other,
+  ]);
+});

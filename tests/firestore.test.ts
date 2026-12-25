@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import { finishLeadDeletion } from '../src/utils/leads';
 import { readFileSync } from 'node:fs';
 import test, { before, after } from 'node:test';
 import { initializeTestEnvironment, assertSucceeds, assertFails, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
@@ -40,4 +42,36 @@ test('public gallery reads are allowed, all public management writes and unknown
   for (const collectionName of ['gallery', 'gallery_order', 'before_after', 'deleted_static_images', 'activity_log', '_chat_limits', 'unknown']) {
     await assertFails(setDoc(doc(db, collectionName, 'forbidden'), { test: true }));
   }
+});
+test("delete cleanup follows emulator confirmation", async () => {
+  const visitor = environment.unauthenticatedContext().firestore();
+  const ref = doc(visitor, "leads", "delete-confirmation");
+  await assertSucceeds(setDoc(ref, payload()));
+  let cleanup = 0;
+  await assertFails(
+    finishLeadDeletion(deleteDoc(ref), () => {
+      cleanup += 1;
+    }),
+  );
+  assert.equal(cleanup, 0);
+  const admin = environment
+    .authenticatedContext("admin", {
+      email: "twagdy067@gmail.com",
+      email_verified: true,
+    })
+    .firestore();
+  assert.equal(
+    await finishLeadDeletion(
+      deleteDoc(doc(admin, "leads", "delete-confirmation")),
+      () => {
+        cleanup += 1;
+      },
+    ),
+    true,
+  );
+  assert.equal(cleanup, 1);
+  assert.equal(
+    (await getDoc(doc(admin, "leads", "delete-confirmation"))).exists(),
+    false,
+  );
 });

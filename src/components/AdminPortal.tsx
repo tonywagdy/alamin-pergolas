@@ -1,3 +1,4 @@
+import { finishLeadDeletion, retainPendingLead } from '../utils/leads';
 import staticComparison from '../before-after-static.json';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -151,6 +152,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
 
   // In-App Action Confirmations & Toasts (Replaces window.confirm/alert for 100% iframe reliability)
   const [leadIdPendingDelete, setLeadIdPendingDelete] = useState<string | null>(null);
+  const pendingDeletionRef = useRef<Lead | null>(null);
+  const [deletingLeadId, setDeletingLeadId] = useState<string | null>(null);
+
   const [galleryItemPendingDelete, setGalleryItemPendingDelete] = useState<string | number | null>(null);
   const [activityPendingDelete, setActivityPendingDelete] = useState<string | null>(null);
   const [showClearAllActivitiesConfirm, setShowClearAllActivitiesConfirm] = useState(false);
@@ -226,17 +230,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
               merged.push(local);
             }
           });
-          setLeads(merged);
+          setLeads(retainPendingLead(merged, pendingDeletionRef.current));
           return;
         }
       } catch (e) {}
 
-      setLeads(items);
+      setLeads(retainPendingLead(items, pendingDeletionRef.current));
     }, (error) => {
       console.warn("Leads fetch notice:", error);
       try {
         const stored = localStorage.getItem('alamin_local_leads');
-        if (stored) setLeads(JSON.parse(stored));
+        if (stored) setLeads(retainPendingLead(JSON.parse(stored), pendingDeletionRef.current));
       } catch (e) {}
     });
 
@@ -433,29 +437,50 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
   };
 
   const handleConfirmDeleteLead = async (leadId: string) => {
-    const targetLead = leads.find(l => l.id === leadId);
-    // 1. Optimistic removal: immediate UI response
-    setLeads(prev => prev.filter(l => l.id !== leadId));
-    setLeadIdPendingDelete(null);
-    showToast("تم حذف طلب العميل بنجاح", "success");
-
-    // 2. Remove from LocalStorage
-    try {
-      const stored = localStorage.getItem('alamin_local_leads');
-      if (stored) {
-        const localItems = JSON.parse(stored).filter((l: any) => l.id !== leadId);
-        localStorage.setItem('alamin_local_leads', JSON.stringify(localItems));
-      }
-    } catch (e) {
-      console.warn("LocalStorage lead delete notice:", e);
+    if (pendingDeletionRef.current) return;
+    const targetLead = leads.find((l) => l.id === leadId);
+    if (!targetLead) {
+      showToast("الطلب غير متاح", "error");
+      return;
     }
-
-    // 3. Delete from Firestore if exists
+    pendingDeletionRef.current = targetLead;
+    setDeletingLeadId(leadId);
     try {
-      await deleteDoc(doc(db, 'leads', leadId));
-      await logActivity('leads', `حذف طلب العميل "${targetLead?.name || 'طلب'}" نهائياً`);
+      const cleaned = await finishLeadDeletion(
+        deleteDoc(doc(db, "leads", leadId)),
+        () => {
+          const stored = localStorage.getItem("alamin_local_leads");
+          if (stored)
+            localStorage.setItem(
+              "alamin_local_leads",
+              JSON.stringify(
+                (JSON.parse(stored) as Lead[]).filter((l) => l.id !== leadId),
+              ),
+            );
+        },
+      );
+      if (cleaned) {
+        setLeads((prev) => prev.filter((l) => l.id !== leadId));
+        showToast(
+          "تم حذف الطلب من الخادم وتنظيف النسخة المحلية المطابقة",
+          "success",
+        );
+      } else {
+        setLeads((prev) => retainPendingLead(prev, targetLead));
+        showToast("تم الحذف من الخادم، لكن تعذر حذف النسخة المحلية", "error");
+      }
+      logActivity(
+        "leads",
+        'حذف طلب العميل "' + (targetLead.name || "طلب") + '" نهائياً',
+      ).catch((error) => console.warn("Lead activity notice:", error));
     } catch (error) {
+      setLeads((prev) => retainPendingLead(prev, targetLead));
+      showToast("تعذر تأكيد حذف الطلب؛ النسخة المحلية محفوظة", "error");
       console.warn("Delete lead Firestore notice:", error);
+    } finally {
+      pendingDeletionRef.current = null;
+      setDeletingLeadId(null);
+      setLeadIdPendingDelete(null);
     }
   };
 
@@ -1494,14 +1519,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
                           <div className="flex items-center gap-2 mt-1">
                             <button
                               type="button"
+                              disabled={!!deletingLeadId}
                               onClick={() => handleConfirmDeleteLead(lead.id)}
                               className="bg-red-600 hover:bg-red-500 active:bg-red-700 text-white py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all flex-1 cursor-pointer shadow-md shadow-red-950"
                             >
                               <Trash2 size={13} />
-                              <span>نعم، حذف نهائي</span>
+                              <span>{deletingLeadId === lead.id ? 'بانتظار تأكيد الخادم...' : 'نعم، حذف نهائي'}</span>
                             </button>
                             <button
                               type="button"
+                              disabled={!!deletingLeadId}
                               onClick={() => setLeadIdPendingDelete(null)}
                               className="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 px-3 rounded-lg text-xs font-bold transition-all flex-1 cursor-pointer"
                             >
@@ -1535,6 +1562,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPublicSite }) 
 
                           <button
                             type="button"
+                            disabled={!!deletingLeadId}
                             onClick={() => setLeadIdPendingDelete(lead.id)}
                             className="bg-red-950/40 hover:bg-red-900/60 text-red-400 p-2.5 rounded-xl transition-colors cursor-pointer border border-red-900/40 hover:border-red-600/60"
                             title="حذف هذا الطلب"

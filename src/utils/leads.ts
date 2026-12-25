@@ -37,3 +37,23 @@ export async function awaitLeadConfirmation<T>(write: Promise<T>, timeoutMs = 12
   } finally { clearTimeout(timer!); }
 }
 export function withLeadDocumentId<T extends object>(id: string, data: T) { return { ...data, id }; }
+export async function finishLeadDeletion(
+  remote: Promise<void>,
+  removeLocal: () => void,
+): Promise<boolean> {
+  await remote;
+  try {
+    removeLocal();
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function retainPendingLead<T extends { id: string }>(
+  items: T[],
+  pending: T | null,
+): T[] {
+  return pending && !items.some((item) => item.id === pending.id)
+    ? [pending, ...items]
+    : items;
+}
