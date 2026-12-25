@@ -299,7 +299,7 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
                   }
                 }}
                 onClick={() => setLightboxIndex(index)}
-                className="group relative overflow-hidden rounded-2xl aspect-[4/3] shadow-xs hover:shadow-[0_18px_40px_rgba(12,35,64,0.16)] transition-shadow duration-400 bg-stone-200 cursor-pointer border border-stone-200/80"
+                className="group relative overflow-hidden rounded-2xl aspect-[4/3] shadow-xs hover:shadow-[0_22px_45px_rgba(12,35,64,0.18)] transition-all duration-500 bg-stone-200 cursor-pointer border border-stone-200/80 hover:border-[#d98a22]/60 hover:-translate-y-1"
               >
                 <img
                   src={project.thumbnailUrl || project.image}
@@ -314,20 +314,26 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
                   alt={project.title}
                   width={400}
                   height={300}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0c2340]/90 via-[#0c2340]/25 to-transparent flex flex-col justify-end p-5 text-white text-right">
-                  <span className="text-[11px] font-bold text-amber-300 tracking-wide mb-1 inline-flex items-center gap-1.5">
+                {/* Subtle architectural corner accent on hover */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3.5 right-3.5 w-6 h-6 border-t-2 border-r-2 border-amber-300/0 group-hover:border-amber-300/90 rounded-tr-md transition-all duration-300"
+                />
+
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0c2340]/92 via-[#0c2340]/25 to-transparent flex flex-col justify-end p-5 text-white text-right transition-all duration-300">
+                  <span className="text-[11px] font-bold text-amber-300 tracking-wide mb-1 inline-flex items-center gap-1.5 translate-y-0.5 group-hover:translate-y-0 transition-transform duration-300">
                     <Layers size={12} />
                     {project.category}
                   </span>
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="text-base sm:text-lg font-bold leading-snug line-clamp-1">{project.title}</h3>
-                    <span className="bg-white/15 group-hover:bg-[#f39c12] text-white group-hover:text-[#0c2340] backdrop-blur-xs p-2 rounded-lg transition-colors duration-300 shrink-0">
+                    <span className="bg-white/15 group-hover:bg-[#f39c12] text-white group-hover:text-[#0c2340] backdrop-blur-xs p-2 rounded-lg transition-all duration-300 group-hover:scale-105 shrink-0">
                       <Maximize2 size={15} />
                     </span>
                   </div>
