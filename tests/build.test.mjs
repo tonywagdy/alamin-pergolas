@@ -23,3 +23,13 @@ test('canonical and social metadata, sitemap, local assets and admin isolation',
  assert.ok(assets.some(x=>x.startsWith('AdminPortal-')));
  for(const file of assets)assert.doesNotMatch(read('assets/'+file),/demo-alamin-security|127\.0\.0\.1:18187|REMOTE_ONE/);
 });
+
+test('vercel.json covers admin subpaths, noindex headers, Functions v2 and Vercel Analytics CSP',()=>{
+ const vercel=JSON.parse(readFileSync('vercel.json','utf8'));
+ assert.ok(vercel.rewrites.some(r=>r.source==='/admin/:path*'&&r.destination==='/index.html'));
+ assert.ok(vercel.headers.some(h=>h.source==='/admin/:path*'&&h.headers.some(x=>x.key==='X-Robots-Tag'&&x.value==='noindex, nofollow')));
+ const rootHeaders=vercel.headers.find(h=>h.source==='/(.*)')?.headers||[];
+ const csp=rootHeaders.find(x=>x.key==='Content-Security-Policy-Report-Only')?.value||'';
+ assert.ok(csp.includes('https://*.run.app'));
+ assert.ok(csp.includes('https://vitals.vercel-insights.com'));
+});
