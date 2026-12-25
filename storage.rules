@@ -5,8 +5,8 @@ service firebase.storage {
       return request.auth != null
         && request.auth.token.email_verified == true
         && (
-          request.auth.token.admin == true
-          || request.auth.token.role in ['owner', 'admin']
+          ('admin' in request.auth.token && request.auth.token.admin == true)
+          || ('role' in request.auth.token && request.auth.token.role in ['owner', 'admin'])
           || request.auth.token.email == 'twagdy067@gmail.com'
         );
     }
