@@ -24,8 +24,12 @@ export async function prepareMedia(id:string, blob:Blob, put:(path:string,blob:B
   return {image,thumbnailUrl,firebaseStoragePath:paths.full};
 }
 
+export function isGalleryStorageEnabled(mode: string | undefined = import.meta.env?.VITE_GALLERY_STORAGE): boolean {
+  return mode === 'enabled';
+}
+
 export async function galleryMedia(id:string,blob:Blob|null,legacy:string) {
-  if(import.meta.env.VITE_GALLERY_STORAGE!=='enabled') return {image:legacy};
+  if(!isGalleryStorageEnabled()) return {image:legacy};
   if(!blob) throw Error('Missing local file, original upload retained');
   const [{app},{getStorage,ref,uploadBytes,getDownloadURL}]=await Promise.all([
     import('../firebase'),import('firebase/storage')

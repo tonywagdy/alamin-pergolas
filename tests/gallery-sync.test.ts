@@ -54,7 +54,19 @@ test('migration dry run accounts for every record and never mutates or exports i
  assert.deepEqual(result,migrationInventory(rows));
 });
 
-import {initializeGallerySync} from '../src/utils/gallerySync';
+import {initializeGallerySync, sanitizeProjectForLocalCache} from '../src/utils/gallerySync';
+import {isGalleryStorageEnabled} from '../src/utils/galleryMedia';
+test('storage mode detection and local cache strip transient blob URLs', () => {
+  assert.equal(isGalleryStorageEnabled('enabled'), true);
+  assert.equal(isGalleryStorageEnabled(undefined), false);
+  assert.equal(isGalleryStorageEnabled('disabled'), false);
+  const blobItem = { id: 'proj_1', title: 't', category: 'c', image: 'blob:http://127.0.0.1/abc', localBlobId: 'proj_1' };
+  const cached = sanitizeProjectForLocalCache(blobItem);
+  assert.equal(cached.image, '');
+  assert.equal(cached.localBlobId, 'proj_1');
+  const remoteItem = { id: 'proj_2', title: 't', category: 'c', image: 'https://example.invalid/full' };
+  assert.equal(sanitizeProjectForLocalCache(remoteItem).image, 'https://example.invalid/full');
+});
 test('unmount cancels initial work, periodic work and storage/network listeners',()=>{
  const callbacks=new Set<number>();
  const signals:AbortSignal[]=[];

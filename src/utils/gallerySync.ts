@@ -1,4 +1,4 @@
-import { galleryMedia, removeMedia } from './galleryMedia';
+import { galleryMedia, removeMedia, isGalleryStorageEnabled } from './galleryMedia';
 /**
  * Local-First + Background Sync + Offline Queue Manager for Alamin Pergolas Gallery
  *
@@ -239,13 +239,30 @@ export function getLocalGallery(): Project[] {
   }
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function sanitizeProjectForLocalCache(project: Project): Project {
+  if (typeof project.image === 'string' && project.image.startsWith('blob:')) {
+    return { ...project, image: '' };
+  }
+  return project;
+}
+
 export function saveLocalGallery(projects: Project[]): void {
+  const persistable = projects.map(sanitizeProjectForLocalCache);
   try {
-    localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(projects));
+    localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(persistable));
   } catch (err) {
     // If browser localStorage quota (5MB) is reached, save metadata without heavy base64 strings
     try {
-      const slim = projects.map(p => ({
+      const slim = persistable.map(p => ({
         ...p,
         image: typeof p.image === 'string' && p.image.startsWith('data:') ? '' : p.image
       }));
@@ -487,20 +504,17 @@ export async function enqueueNewUpload(params: {
   await saveLocalBlob(localId, params.blob);
   console.log('[Gallery] Local save completed in IndexedDB for blob:', localId);
 
-  // 2. Convert blob to high-efficiency Data URL
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(params.blob);
-  });
+  // 2. Avoid expensive Base64 encoding when Firebase Storage is enabled; use a live Object URL backed by IndexedDB.
+  const useStorage = isGalleryStorageEnabled();
+  const dataUrl = useStorage ? '' : await blobToDataUrl(params.blob);
+  const initialPreview = useStorage ? ((await getBlobUrl(localId, params.blob)) || '') : dataUrl;
 
   // 3. Construct local project item
   const newProject: Project = {
     id: localId,
     title: params.title.trim(),
     category: params.category,
-    image: dataUrl,
+    image: initialPreview,
     localBlobId: localId,
     isFirestore: true,
     syncStatus: 'uploading',
@@ -738,25 +752,23 @@ async function processSyncQueue(force: boolean) {
         saveLocalGallery(updatedWithUploading);
         notifyGalleryListeners(updatedWithUploading);
 
-        // Get blob from IndexedDB or retrieve existing data URL
+        // Get blob from IndexedDB; only build Base64 Data URL in legacy (non-Storage) mode
+        const useStorage = isGalleryStorageEnabled();
         let dataUrl = '';
         const blob = await getLocalBlob(task.localBlobId);
-        if (blob) {
-          dataUrl = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          });
-        } else {
-          const found = currentGallery.find(p => p.id === task.id);
-          if (found && found.image && (found.image.startsWith('data:') || found.image.startsWith('http'))) {
-            dataUrl = found.image;
+        if (!useStorage) {
+          if (blob) {
+            dataUrl = await blobToDataUrl(blob);
+          } else {
+            const found = currentGallery.find(p => p.id === task.id);
+            if (found && found.image && (found.image.startsWith('data:') || found.image.startsWith('http'))) {
+              dataUrl = found.image;
+            }
           }
-        }
 
-        if (!dataUrl) {
-          throw new Error('لم يتم العثور على بيانات الصورة في المتصفح');
+          if (!dataUrl) {
+            throw new Error('لم يتم العثور على بيانات الصورة في المتصفح');
+          }
         }
 
         const media = await galleryMedia(task.id, blob, dataUrl);
