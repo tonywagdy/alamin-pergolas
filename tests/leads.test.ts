@@ -128,6 +128,7 @@ import {matchesLeadQuery,adminRows} from '../src/utils/leads';
 import {deleteActivities} from '../src/utils/activityDeletion';
 import {STORAGE_KEYS} from '../src/utils/gallerySync';
 import intakeModule from '../functions/intake.js';
+import notifyModule from '../functions/notify.js';
 test('CRM rejects conflicting revisions, invalid calendar dates and prices',()=>{
  const fresh=initialDeal('new');
  assert.throws(()=>checkedDeal(fresh,2));
@@ -200,4 +201,60 @@ test('Cloud Function intake.validate enforces strict schema and rejects bad inpu
  assert.throws(()=>intakeModule.validate({...ok,extra:'no'}),/invalid-argument/);
  assert.throws(()=>intakeModule.validate({...ok,requestId:'not-a-uuid'}),/invalid-argument/);
  assert.throws(()=>intakeModule.validate({...ok,privacyConsent:false}),/invalid-argument/);
+});
+
+test('lead outbox notification worker handles skip, Telegram+HMAC webhook delivery, idempotency, and retryable failure', async () => {
+ const docs = new Map<string, Record<string, unknown>>();
+ const makeDeps = (config: Record<string, unknown>, fetchImpl?: any) => ({
+  doc: (path: string) => path,
+  time: () => 'SERVER_TIME',
+  config,
+  fetchImpl,
+  transaction: async (fn: any) => fn({
+   get: async (path: string) => ({ data: () => docs.get(path) }),
+   set: (path: string, data: Record<string, unknown>, opts?: { merge?: boolean }) => {
+    docs.set(path, opts?.merge ? { ...(docs.get(path) || {}), ...data } : data);
+   }
+  })
+ });
+
+ const sampleLead = { name: 'سارة', phone: '01012345678', service: 'برجولة روف وأسطح', city: 'المعادي', landingPage: 'roof', message: 'مساحة 20 متر' };
+ const alert = notifyModule.formatLeadAlert('req-1', sampleLead);
+ assert.ok(alert.includes('سارة') && alert.includes('https://wa.me/201012345678') && alert.includes('برجولات روف'));
+
+ // 1. No channels configured -> cleanly marks skipped
+ docs.set('leads/req-skip', sampleLead);
+ docs.set('_lead_outbox/req-skip', { state: 'pending' });
+ const skipRes = await notifyModule.processLeadOutbox('req-skip', makeDeps({}));
+ assert.equal(skipRes.status, 'skipped');
+ assert.equal(docs.get('_lead_outbox/req-skip')?.state, 'skipped');
+
+ // 2. Telegram + signed webhook -> marks sent and stays idempotent on replay
+ docs.set('leads/req-ok', sampleLead);
+ docs.set('_lead_outbox/req-ok', { state: 'pending' });
+ const calls: Array<{ url: string; init: any }> = [];
+ const okFetch = async (url: string, init: any) => { calls.push({ url, init }); return { ok: true, status: 200 }; };
+ const cfg = { telegramBotToken: 'BOT123', telegramChatId: '999', webhookUrl: 'https://hooks.example.invalid/lead', webhookSecret: 'sec-key' };
+ const sendRes = await notifyModule.processLeadOutbox('req-ok', makeDeps(cfg, okFetch));
+ assert.equal(sendRes.status, 'sent');
+ assert.deepEqual(sendRes.channels, ['telegram', 'webhook']);
+ assert.equal(calls.length, 2);
+ assert.equal(calls[1].init.headers['X-Alamin-Signature'], notifyModule.signWebhookBody(calls[1].init.body, 'sec-key'));
+ // Replay must be an idempotent no-op with zero extra network calls
+ const replayRes = await notifyModule.processLeadOutbox('req-ok', makeDeps(cfg, okFetch));
+ assert.equal(replayRes.status, 'already-handled');
+ assert.equal(calls.length, 2);
+
+ // 3. Delivery failure -> marks failed without leaking PII or secrets and throws for retry
+ docs.set('leads/req-fail', sampleLead);
+ docs.set('_lead_outbox/req-fail', { state: 'pending' });
+ const failFetch = async () => ({ ok: false, status: 500 });
+ await assert.rejects(
+  notifyModule.processLeadOutbox('req-fail', makeDeps({ webhookUrl: 'https://hooks.example.invalid/fail' }, failFetch)),
+  /notification-delivery-failed:webhook/
+ );
+ const failDoc = docs.get('_lead_outbox/req-fail');
+ assert.equal(failDoc?.state, 'failed');
+ assert.equal(failDoc?.attempts, 1);
+ assert.ok(!JSON.stringify(failDoc).includes('01012345678'));
 });

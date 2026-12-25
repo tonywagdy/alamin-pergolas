@@ -65,3 +65,26 @@ exports.createLead=onCall({
     throw new HttpsError(code,'Request could not be confirmed');
   }
 });
+
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { processLeadOutbox } = require('./notify');
+exports.notifyNewLead = onDocumentCreated({
+  document: '_lead_outbox/{requestId}',
+  database: 'ai-studio-c9dea870-1bc9-4dc9-9cf3-99089ddb6a4a',
+  maxInstances: 2,
+  timeoutSeconds: 20
+}, async (event) => {
+  const requestId = event.params?.requestId;
+  const db = getFirestore(getApps()[0], 'ai-studio-c9dea870-1bc9-4dc9-9cf3-99089ddb6a4a');
+  return processLeadOutbox(requestId, {
+    doc: (path) => db.doc(path),
+    transaction: (fn) => db.runTransaction(fn),
+    time: () => FieldValue.serverTimestamp(),
+    config: {
+      telegramBotToken: process.env.TELEGRAM_BOT_TOKEN,
+      telegramChatId: process.env.TELEGRAM_CHAT_ID,
+      webhookUrl: process.env.LEAD_WEBHOOK_URL,
+      webhookSecret: process.env.LEAD_WEBHOOK_SECRET
+    }
+  });
+});
