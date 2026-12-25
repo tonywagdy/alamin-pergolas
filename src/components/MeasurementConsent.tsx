@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { getConsent, isMeasurementConfigured, setConsent } from '../utils/analytics';
+import { getConsent, setConsent } from '../utils/analytics';
 
 export function MeasurementConsent() {
-  const [visible, setVisible] = useState(isMeasurementConfigured && !getConsent());
+  const [visible, setVisible] = useState(!getConsent());
   useEffect(() => {
     const open = () => setVisible(true);
     window.addEventListener('alamin-open-consent', open);

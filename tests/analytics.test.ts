@@ -23,7 +23,7 @@ function measurement(options: { consent?: string; path?: string; hash?: string; 
   const exports: any = {};
   runInNewContext(compiled, { exports, window, location, Event,
     localStorage: { getItem: (key: string) => values.get(key) || null, setItem: (key: string, value: string) => values.set(key, value) },
-    document: { createElement: () => { if (options.brokenDom) throw Error('DOM unavailable'); return {}; }, head: { appendChild: (script: any) => scripts.push(script) } }
+    URL, document: { createElement: () => { if (options.brokenDom) throw Error('DOM unavailable'); return {}; }, head: { appendChild: (script: any) => scripts.push(script) } }
   });
   return { api: exports, window, scripts, events: () => Array.from(window.dataLayer as any[]).filter(item => item[0] === 'event'),
     conversions: () => Array.from(window.dataLayer as any[]).filter(item => item[0] === 'event' && item[1] === 'conversion') };
@@ -102,4 +102,15 @@ test('missing or invalid Ads labels do not send a conversion to another action',
   m.api.trackEvent('phone_call_click');
   assert.equal(m.conversions().length, 0);
   assert.equal(m.events().length, 2);
+});
+
+test('Vercel measurement strips private URLs and rechecks consent even after load',()=>{
+ const m=measurement();
+ const clean=m.api.filterPageView({url:'/roof-pergolas?phone=test#contact'});
+ assert.equal(clean.url,'https://www.alaminpergolas.com/roof-pergolas');
+ for(const url of ['/admin','/#admin','/unknown','https://example.invalid/'])
+   assert.equal(m.api.filterPageView({url}),null);
+ m.api.setConsent('denied');
+ assert.equal(m.api.filterPageView({url:'/'}),null);
+ assert.equal(measurement({hash:'#admin'}).api.filterPageView({url:'/'}),null);
 });

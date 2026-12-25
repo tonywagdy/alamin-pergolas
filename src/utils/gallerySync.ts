@@ -1,3 +1,4 @@
+import { galleryMedia, removeMedia } from './galleryMedia';
 /**
  * Local-First + Background Sync + Offline Queue Manager for Alamin Pergolas Gallery
  *
@@ -65,11 +66,12 @@ export async function saveLocalBlob(id: string, blob: Blob): Promise<void> {
       const tx = idb.transaction(BLOB_STORE, 'readwrite');
       const store = tx.objectStore(BLOB_STORE);
       const req = store.put({ id, blob, mimeType: blob.type, createdAt: Date.now() });
-      req.onsuccess = () => resolve();
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
       req.onerror = () => reject(req.error);
     });
   } catch (err) {
-    console.warn('[Gallery] Save blob notice:', err);
+    throw new Error('تعذر تأمين نسخة محلية من الصورة. راجع مساحة التخزين.');
   }
 }
 
@@ -167,6 +169,7 @@ export interface PendingDeleteTask {
   id: string | number;
   isFirestore: boolean;
   storagePath?: string;
+  localBlobId?: string;
   retryCount: number;
   nextRetryTime: number;
   lastError?: string;
@@ -517,16 +520,18 @@ export async function enqueueNewUpload(params: {
 
   // 5. Save directly to Firestore collection 'gallery'
   try {
+    const media = await galleryMedia(localId, params.blob, dataUrl);
     await setDoc(doc(db, 'gallery', localId), {
       title: params.title.trim(),
       category: params.category,
-      image: dataUrl,
+      ...media,
       order: newProject.order || 0,
       createdAt: serverTimestamp()
     });
 
+    Object.assign(newProject,media);
     newProject.syncStatus = 'synced';
-    const syncedList = getLocalGallery().map(p => p.id === localId ? { ...p, syncStatus: 'synced' as SyncStatus } : p);
+    const syncedList = getLocalGallery().map(p => p.id === localId ? { ...p, ...media, syncStatus: 'synced' as SyncStatus } : p);
     saveLocalGallery(syncedList);
     notifyGalleryListeners(syncedList);
     console.log('[Gallery] Direct upload to Firestore succeeded for:', localId);
@@ -600,6 +605,14 @@ export async function enqueueDelete(
   // 1. Remove from local gallery
   const currentList = getLocalGallery();
   const target = currentList.find(p => String(p.id) === idStr);
+  if (target?.syncStatus === 'uploading') throw Error('Upload in progress');
+  const queue: PendingDeleteTask[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETE_QUEUE) || '[]');
+  if (!queue.some(t => String(t.id) === idStr)) {
+    queue.push({id,isFirestore:!!isFirestore,storagePath:storagePath || target?.firebaseStoragePath,
+      localBlobId:target?.localBlobId, retryCount:0,nextRetryTime:Date.now()});
+    localStorage.setItem(STORAGE_KEYS.DELETE_QUEUE,JSON.stringify(queue));
+  }
+  saveUploadQueue(getUploadQueue().filter(t => t.id !== idStr));
   const updatedList = currentList.filter(p => String(p.id) !== idStr);
   saveLocalGallery(updatedList);
 
@@ -614,32 +627,6 @@ export async function enqueueDelete(
     if (!deletedStatic.includes(Number(id))) {
       saveLocalDeletedStaticIds([...deletedStatic, Number(id)]);
     }
-  }
-
-  // 4. Delete local blob from IndexedDB
-  if (target?.localBlobId) {
-    deleteLocalBlob(target.localBlobId);
-  } else if (idStr.startsWith('proj_') || idStr.startsWith('local_')) {
-    deleteLocalBlob(idStr);
-  }
-
-  // 5. Remove from upload queue if it was pending
-  const uploadQueue = getUploadQueue().filter(t => t.id !== idStr);
-  saveUploadQueue(uploadQueue);
-
-  // 6. Enqueue cloud deletion task
-  const deleteQueue = getDeleteQueue();
-  if (!deleteQueue.some(t => String(t.id) === idStr)) {
-    saveDeleteQueue([
-      ...deleteQueue,
-      {
-        id,
-        isFirestore: !!isFirestore,
-        storagePath: storagePath || target?.firebaseStoragePath,
-        retryCount: 0,
-        nextRetryTime: Date.now()
-      }
-    ]);
   }
 
   // 7. Enqueue reorder update with new list
@@ -709,6 +696,15 @@ export function preserveNewUploads<T extends { id: string }>(processed: T[], rem
 }
 
 export async function runSyncQueue(force: boolean = false): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.locks) {
+    return navigator.locks.request('alamin-gallery-sync', { ifAvailable: true }, async lock => {
+      if (lock) await processSyncQueue(force);
+    });
+  }
+  return processSyncQueue(force);
+}
+
+async function processSyncQueue(force: boolean) {
   // A forced retry skips backoff; it must never start a second concurrent worker.
   if (isSyncRunning) return;
   isSyncRunning = true;
@@ -725,6 +721,7 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
     const remainingUploads: PendingUploadTask[] = [];
 
     for (const task of uploadQueue) {
+      if(getDeleteQueue().some(d=>String(d.id)===task.id)) continue;
       if (!force && Date.now() < task.nextRetryTime) {
         remainingUploads.push(task);
         continue;
@@ -762,11 +759,11 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
           throw new Error('لم يتم العثور على بيانات الصورة في المتصفح');
         }
 
-        // Write directly to Firestore collection 'gallery'
+        const media = await galleryMedia(task.id, blob, dataUrl);
         await setDoc(doc(db, 'gallery', task.id), {
           title: task.title,
           category: task.category,
-          image: dataUrl,
+          ...media,
           order: typeof task.order === 'number' ? task.order : 0,
           createdAt: serverTimestamp()
         }, { merge: true });
@@ -776,7 +773,7 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
           if (p.id === task.id) {
             return {
               ...p,
-              image: dataUrl,
+              ...media,
               syncStatus: 'synced' as SyncStatus,
               retryCount: 0,
               lastError: undefined
@@ -823,25 +820,25 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
     }
 
     // Preserve uploads queued while this worker was awaiting a remote write.
-    saveUploadQueue(preserveNewUploads(uploadQueue, remainingUploads, getUploadQueue()));
+    saveUploadQueue(reconcileTasks(uploadQueue, remainingUploads, getUploadQueue()));
 
     // -------------------------------------------------------------
     // B. Process Pending Reorder
     // -------------------------------------------------------------
     const pendingReorder = getReorderQueue();
-    if (pendingReorder && Date.now() >= pendingReorder.nextRetryTime) {
+    if (pendingReorder && (force || Date.now() >= pendingReorder.nextRetryTime)) {
       try {
         await setDoc(doc(db, 'gallery_order', 'main'), {
           orderIds: pendingReorder.orderIds,
           updatedAt: serverTimestamp()
         }, { merge: true });
 
-        saveReorderQueue(null);
+        if (sameReorder(pendingReorder, getReorderQueue())) saveReorderQueue(null);
         console.log('[Gallery] Reorder synced successfully');
       } catch (err: any) {
         console.warn('[Gallery] Reorder sync deferred:', err?.message);
         const newRetry = pendingReorder.retryCount + 1;
-        saveReorderQueue({
+        if (sameReorder(pendingReorder, getReorderQueue())) saveReorderQueue({
           ...pendingReorder,
           retryCount: newRetry,
           nextRetryTime: Date.now() + getBackoffDelay(newRetry),
@@ -857,7 +854,7 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
     const remainingDeletes: PendingDeleteTask[] = [];
 
     for (const task of deleteQueue) {
-      if (Date.now() < task.nextRetryTime) {
+      if (!force && Date.now() < task.nextRetryTime) {
         remainingDeletes.push(task);
         continue;
       }
@@ -865,12 +862,14 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
       try {
         if (task.isFirestore) {
           await deleteDoc(doc(db, 'gallery', String(task.id)));
+          if (task.storagePath === 'gallery/' + task.id + '/full') await removeMedia(String(task.id),task.storagePath);
         } else {
           await setDoc(doc(db, 'deleted_static_images', String(task.id)), {
             deleted: true,
             deletedAt: serverTimestamp()
           }, { merge: true });
         }
+        if(task.localBlobId) await deleteLocalBlob(task.localBlobId);
         console.log('[Gallery] Delete synced for item:', task.id);
       } catch (err: any) {
         console.warn(`[Gallery] Delete failed for ${task.id}:`, err?.message);
@@ -884,7 +883,7 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
       }
     }
 
-    saveDeleteQueue(remainingDeletes);
+    saveDeleteQueue(reconcileTasks(deleteQueue, remainingDeletes, getDeleteQueue()));
 
     // -------------------------------------------------------------
     // D. Process Pending Activity Logs
@@ -893,7 +892,7 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
     const remainingActivities: PendingActivityTask[] = [];
 
     for (const task of activityQueue) {
-      if (Date.now() < task.nextRetryTime) {
+      if (!force && Date.now() < task.nextRetryTime) {
         remainingActivities.push(task);
         continue;
       }
@@ -916,8 +915,9 @@ export async function runSyncQueue(force: boolean = false): Promise<void> {
       }
     }
 
-    saveActivityQueue(remainingActivities);
+    saveActivityQueue(reconcileTasks(activityQueue, remainingActivities, getActivityQueue()));
 
+    if (!getCurrentSyncState().pendingCount) lastSyncError = undefined;
     lastSyncTime = Date.now();
     console.log('[Gallery] Sync completed');
   } catch (err) {
@@ -953,8 +953,7 @@ export function reconcileGalleryItems(remoteDocs: Project[], localDocs: Project[
   localDocs.forEach(loc => {
     const locId = String(loc.id);
     if (!mergedMap.has(locId)) {
-      // Remote does not have this item yet -> MUST KEEP IT!
-      mergedMap.set(locId, loc);
+      if (loc.syncStatus !== 'synced') mergedMap.set(locId, loc);
     } else {
       // Remote has it: if local has a live blob and remote image is identical or synced, update smoothly
       const remoteItem = mergedMap.get(locId)!;
@@ -974,33 +973,40 @@ export function reconcileGalleryItems(remoteDocs: Project[], localDocs: Project[
 // 9. AUTOMATIC SYNC LISTENERS & INITIALIZATION
 // ============================================================================
 
-let isInitialized = false;
-
-export function initializeGallerySync(): void {
-  if (isInitialized || typeof window === 'undefined') return;
-  isInitialized = true;
-
-  // 1. Online / Offline listeners
-  window.addEventListener('online', () => {
-    console.log('[Gallery] Browser is ONLINE. Initiating background sync...');
-    runSyncQueue();
-  });
-
-  window.addEventListener('offline', () => {
-    console.log('[Gallery] Browser is OFFLINE. Offline mode active.');
-    notifySyncListeners();
-  });
-
-  // 2. Periodic sync timer (every 30 seconds if there are pending items)
-  setInterval(() => {
+export function initializeGallerySync(): () => void {
+  const controller = new AbortController();
+  const options = {signal:controller.signal};
+  window.addEventListener('storage', e => {
+    if (!e.key || (Object.values(STORAGE_KEYS) as string[]).includes(e.key)) notifySyncListeners();
+  },options);
+  const sync = () => { void runSyncQueue(); };
+  window.addEventListener('online',sync,options);
+  window.addEventListener('offline',notifySyncListeners,options);
+  const timer = window.setInterval(() => {
     const state = getCurrentSyncState();
-    if (state.pendingCount > 0 && !state.isSyncing && navigator.onLine) {
-      runSyncQueue();
-    }
-  }, 30000);
+    if (state.pendingCount > 0 && !state.isSyncing && navigator.onLine) sync();
+  },30000);
+  const initial = window.setTimeout(sync,2000);
+  return () => {
+    controller.abort();
+    window.clearInterval(timer);
+    window.clearTimeout(initial);
+  };
+}
 
-  // 3. Initial run on startup
-  setTimeout(() => {
-    runSyncQueue();
-  }, 2000);
+// Only acknowledge tasks that still match the snapshot taken before awaiting I/O.
+export function reconcileTasks<T extends { id: string | number }>(
+  started: T[], retries: T[], current: T[]
+): T[] {
+  const original = new Map(started.map(t => [t.id, JSON.stringify(t)]));
+  const retry = new Map(retries.map(t => [t.id, t]));
+  return current.flatMap(t => {
+    if (original.get(t.id) !== JSON.stringify(t)) return [t];
+    const pending = retry.get(t.id);
+    return pending ? [pending] : [];
+  });
+}
+
+export function sameReorder(started: PendingReorderTask, current: PendingReorderTask | null) {
+  return JSON.stringify(started) === JSON.stringify(current);
 }

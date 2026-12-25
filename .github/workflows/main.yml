@@ -22,6 +22,8 @@ jobs:
       - run: npm run test
       - run: npm run test:rules
       - run: npm run build
+      - run: node --test tests/build.test.mjs
+      - run: node --check functions/index.js
       - run: npm audit --omit=dev
       - uses: actions/upload-artifact@v4
         with:

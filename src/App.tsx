@@ -1,3 +1,4 @@
+import { PublicMeasurement } from './components/PublicMeasurement';
 import React, { useState, useEffect, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -109,6 +110,7 @@ export default function App() {
 
         {/* Interactive Floating Customer Widgets (Clean Customer Experience) */}
         <WhatsAppButton />
+        <PublicMeasurement />
         <MeasurementConsent />
       </div>
     </ErrorBoundary>

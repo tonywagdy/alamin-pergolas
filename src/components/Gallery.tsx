@@ -57,7 +57,7 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
           void resolveProjectsImages(items).then(resolved => {
             if (!isMounted || revision !== imageRevision) return;
             setFirestoreProjects(resolved);
-            saveLocalGallery(resolved);
+            saveLocalGallery([...resolved,...getLocalGallery().filter(local=>local.syncStatus!=='synced' && !resolved.some(row=>row.id===local.id))]);
           }).catch(notice);
         }, notice));
         unsubscribers.push(onSnapshot(collection(db, 'deleted_static_images'), { includeMetadataChanges: true }, snapshot => {
@@ -224,7 +224,7 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
                 className="group relative overflow-hidden rounded-3xl aspect-[4/3] shadow-sm hover:shadow-xl transition-all duration-400 bg-white cursor-pointer border border-gray-100"
               >
                 <img
-                  src={project.image}
+                  src={project.thumbnailUrl || project.image}
                   srcSet={project.image === '/input_file_1.webp' ? '/input_file_1-720.webp 720w, /input_file_1.webp 940w' : project.image === '/input_file_2.webp' ? '/input_file_2-720.webp 720w, /input_file_2-960.webp 960w, /input_file_2.webp 1280w' : undefined}
                   sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
                   alt={project.title}

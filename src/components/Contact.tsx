@@ -1,3 +1,4 @@
+import { beginRequest } from '../utils/leadTransport';
 import React, { useState, useRef, useEffect } from 'react';
 import { Phone, MessageCircle, MapPin, CheckCircle, Send, ShieldCheck } from 'lucide-react';
 import { PHONE_NUMBER_INTL, PHONE_NUMBER_LOCAL, trackGAEvent } from '../data';
@@ -47,12 +48,8 @@ export const Contact: React.FC<{ initialService?: string }> = ({ initialService 
     const key = JSON.stringify(data);
     try {
       if (!pending.current || pending.current.key !== key) {
-        const [{ db }, { collection, doc, setDoc, serverTimestamp }] = await Promise.all([import('../firebase'), import('firebase/firestore')]);
-        const ref = doc(collection(db, 'leads'));
-        pending.current = { key, id: ref.id, data, write: setDoc(ref, {
-          ...data, createdAt: serverTimestamp(), status: 'new', privacyConsent: true,
-          landingPage: window.location.pathname === '/roof-pergolas' ? 'roof' : window.location.pathname === '/garden-pergolas' ? 'garden' : 'home'
-        }) };
+        const page = window.location.pathname === '/roof-pergolas' ? 'roof' : window.location.pathname === '/garden-pergolas' ? 'garden' : 'home';
+        pending.current = { key, data, ...await beginRequest(data, page) };
         // Preserve timeouts for retry, but clear a definitively rejected write.
         const request = pending.current;
         request.write.catch(() => { if (pending.current === request) pending.current = null; });

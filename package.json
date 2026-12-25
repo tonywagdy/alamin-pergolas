@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test tests/leads.test.ts tests/gallery-sync.test.ts tests/analytics.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 tests/leads.test.ts tests/gallery-sync.test.ts tests/analytics.test.ts tests/admin-render.test.cjs",
+    "test:demo": "node tests/build-demo.mjs --serve",
     "test:rules": "npx --yes firebase-tools@14.23.0 emulators:exec --project demo-alamin-security --config firebase.test.json --only firestore,storage \"node --import tsx --test tests/firestore.test.ts tests/storage.test.ts\""
   },
   "dependencies": {

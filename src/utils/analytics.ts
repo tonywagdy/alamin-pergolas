@@ -82,3 +82,17 @@ export function trackEvent(name: string, params: Record<string, unknown> = {}) {
     }
   } catch { /* Customer actions are independent of analytics availability. */ }
 }
+
+export function allowPublicMeasurement() {
+  return getConsent()==='granted' && !isAdminPage();
+}
+
+export function filterPageView<T extends {url:string}>(event:T):T|null {
+  if(!allowPublicMeasurement())return null;
+  try {
+    const page=new URL(event.url,location.origin);
+    if(page.origin!==location.origin || page.hash==='#admin' ||
+      !['/','/roof-pergolas','/garden-pergolas'].includes(page.pathname))return null;
+    return {...event,url:page.origin+page.pathname};
+  } catch { return null; }
+}

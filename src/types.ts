@@ -20,6 +20,7 @@ export interface Project {
   order?: number;
   localBlobId?: string;
   firebaseStoragePath?: string;
+  thumbnailUrl?: string;
   downloadUrl?: string;
   syncStatus?: SyncStatus;
   updatedAt?: any;
@@ -28,6 +29,7 @@ export interface Project {
 }
 
 export interface Lead {
+  deal?: import('./utils/deals').Deal;
   id?: string;
   name: string;
   phone: string;
