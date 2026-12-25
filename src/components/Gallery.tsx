@@ -32,6 +32,7 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
   const [customOrderIds, setCustomOrderIds] = useState<string[]>(() => getLocalOrder());
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
 
   // Unified initial reveal: repeat visitors with cached gallery render immediately (0ms);
   // first-time visitors see architectural skeletons briefly until Firestore + order + deletions arrive together (max 1.6s fallback).
@@ -167,12 +168,14 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
   const handlePrev = useCallback((e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     if (lightboxIndex === null) return;
+    setSlideDir(-1);
     setLightboxIndex(prev => (prev === null || prev === 0 ? filteredProjects.length - 1 : prev - 1));
   }, [lightboxIndex, filteredProjects.length]);
 
   const handleNext = useCallback((e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     if (lightboxIndex === null) return;
+    setSlideDir(1);
     setLightboxIndex(prev => (prev === null || prev === filteredProjects.length - 1 ? 0 : prev + 1));
   }, [lightboxIndex, filteredProjects.length]);
 
@@ -281,84 +284,101 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 min-h-[350px]">
-            {filteredProjects.slice(0, visibleCount).map((project, index) => (
-              <motion.div
-                key={String(project.id)}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.08 }}
-                transition={{ duration: 0.48, delay: Math.min((index % 3) * 0.07, 0.21), ease: ARCHITECTURAL_EASE }}
-                role="button"
-                tabIndex={0}
-                aria-label={`عرض صورة ${project.title}`}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setLightboxIndex(index);
-                  }
-                }}
-                onClick={() => setLightboxIndex(index)}
-                className="group relative overflow-hidden rounded-2xl aspect-[4/3] shadow-xs hover:shadow-[0_22px_45px_rgba(12,35,64,0.18)] transition-all duration-500 bg-stone-200 cursor-pointer border border-stone-200/80 hover:border-[#d98a22]/60 hover:-translate-y-1"
-              >
-                <img
-                  src={project.thumbnailUrl || project.image}
-                  srcSet={
-                    project.image === '/input_file_1.webp'
-                      ? '/input_file_1-720.webp 720w, /input_file_1.webp 940w'
-                      : project.image === '/input_file_2.webp'
-                      ? '/input_file_2-720.webp 720w, /input_file_2-960.webp 960w, /input_file_2.webp 1280w'
-                      : undefined
-                  }
-                  sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
-                  alt={project.title}
-                  width={400}
-                  height={300}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={selectedCategory}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.24, ease: ARCHITECTURAL_EASE }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 min-h-[350px]"
+            >
+              {filteredProjects.slice(0, visibleCount).map((project, index) => (
+                <motion.div
+                  key={String(project.id)}
+                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{
+                    duration: 0.45,
+                    delay: Math.min((index % 3) * 0.07, 0.21),
+                    ease: ARCHITECTURAL_EASE
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`عرض صورة ${project.title}`}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setLightboxIndex(index);
+                    }
+                  }}
+                  onClick={() => setLightboxIndex(index)}
+                  className="group relative overflow-hidden rounded-2xl aspect-[4/3] shadow-xs hover:shadow-[0_24px_48px_rgba(12,35,64,0.2)] transition-[transform,box-shadow,border-color] duration-500 bg-stone-200 cursor-pointer border border-stone-200/80 hover:border-[#d98a22]/70 hover:-translate-y-1.5 will-change-transform"
+                >
+                  <img
+                    src={project.thumbnailUrl || project.image}
+                    srcSet={
+                      project.image === '/input_file_1.webp'
+                        ? '/input_file_1-720.webp 720w, /input_file_1.webp 940w'
+                        : project.image === '/input_file_2.webp'
+                        ? '/input_file_2-720.webp 720w, /input_file_2-960.webp 960w, /input_file_2.webp 1280w'
+                        : undefined
+                    }
+                    sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+                    alt={project.title}
+                    width={400}
+                    height={300}
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]"
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                  />
 
-                {/* Subtle architectural corner accent on hover */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-3.5 right-3.5 w-6 h-6 border-t-2 border-r-2 border-amber-300/0 group-hover:border-amber-300/90 rounded-tr-md transition-all duration-300"
-                />
+                  {/* Subtle architectural dual corner frame on hover */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-3.5 right-3.5 w-6 h-6 border-t-2 border-r-2 border-amber-300/0 group-hover:border-amber-300/90 rounded-tr-md transition-all duration-300 translate-x-1 -translate-y-1 group-hover:translate-x-0 group-hover:translate-y-0"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-3.5 left-3.5 w-6 h-6 border-t-2 border-l-2 border-amber-300/0 group-hover:border-amber-300/90 rounded-tl-md transition-all duration-300 -translate-x-1 -translate-y-1 group-hover:translate-x-0 group-hover:translate-y-0"
+                  />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0c2340]/92 via-[#0c2340]/25 to-transparent flex flex-col justify-end p-5 text-white text-right transition-all duration-300">
-                  <span className="text-[11px] font-bold text-amber-300 tracking-wide mb-1 inline-flex items-center gap-1.5 translate-y-0.5 group-hover:translate-y-0 transition-transform duration-300">
-                    <Layers size={12} />
-                    {project.category}
-                  </span>
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-base sm:text-lg font-bold leading-snug line-clamp-1">{project.title}</h3>
-                    <span className="bg-white/15 group-hover:bg-[#f39c12] text-white group-hover:text-[#0c2340] backdrop-blur-xs p-2 rounded-lg transition-all duration-300 group-hover:scale-105 shrink-0">
-                      <Maximize2 size={15} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c2340]/92 via-[#0c2340]/25 to-transparent flex flex-col justify-end p-5 text-white text-right transition-opacity duration-300">
+                    <span className="text-[11px] font-bold text-amber-300 tracking-wide mb-1 inline-flex items-center gap-1.5 translate-y-1 group-hover:translate-y-0 transition-transform duration-300">
+                      <Layers size={12} />
+                      {project.category}
                     </span>
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-base sm:text-lg font-bold leading-snug line-clamp-1">{project.title}</h3>
+                      <span className="bg-white/15 group-hover:bg-[#f39c12] text-white group-hover:text-[#0c2340] backdrop-blur-xs p-2 rounded-lg transition-all duration-300 group-hover:scale-110 shrink-0">
+                        <Maximize2 size={15} />
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+
+              {filteredProjects.length === 0 && (
+                <div className="col-span-full py-16 text-center">
+                  <div className="max-w-md mx-auto p-8 rounded-2xl bg-white border border-stone-200">
+                    <p className="text-lg font-bold text-[#0f2b4c] mb-2">لا توجد صور حالياً في هذا القسم</p>
+                    <p className="text-slate-500 mb-6 text-sm">ننفذ جميع التصاميم المخصصة حسب طلبك بالمقاسات المناسبة لمكانك.</p>
+                    <a
+                      href={`https://wa.me/${PHONE_NUMBER_INTL}?text=${encodeURIComponent('مرحباً شركة الأمين، أود تصميم نموذج مخصص.')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-[#f39c12] text-[#0c2340] px-6 py-2.5 rounded-xl font-bold text-sm inline-flex items-center gap-2 shadow-xs"
+                    >
+                      <span>طلب تصميمك الخاص</span>
+                      <MessageCircle size={16} />
+                    </a>
                   </div>
                 </div>
-              </motion.div>
-            ))}
-
-            {filteredProjects.length === 0 && (
-              <div className="col-span-full py-16 text-center">
-                <div className="max-w-md mx-auto p-8 rounded-2xl bg-white border border-stone-200">
-                  <p className="text-lg font-bold text-[#0f2b4c] mb-2">لا توجد صور حالياً في هذا القسم</p>
-                  <p className="text-slate-500 mb-6 text-sm">ننفذ جميع التصاميم المخصصة حسب طلبك بالمقاسات المناسبة لمكانك.</p>
-                  <a
-                    href={`https://wa.me/${PHONE_NUMBER_INTL}?text=${encodeURIComponent('مرحباً شركة الأمين، أود تصميم نموذج مخصص.')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-[#f39c12] text-[#0c2340] px-6 py-2.5 rounded-xl font-bold text-sm inline-flex items-center gap-2 shadow-xs"
-                  >
-                    <span>طلب تصميمك الخاص</span>
-                    <MessageCircle size={16} />
-                  </a>
-                </div>
-              </div>
-            )}
-          </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         )}
 
         {isGalleryReady && filteredProjects.length > visibleCount && (
@@ -417,21 +437,23 @@ export const Gallery: React.FC<{ initialCategory?: string }> = ({ initialCategor
                 <ChevronRight size={26} />
               </button>
 
-              <motion.div
-                key={String(activeProject.id)}
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.24, ease: ARCHITECTURAL_EASE }}
-                className="relative rounded-2xl overflow-hidden max-h-full max-w-full shadow-2xl border border-white/15 flex items-center justify-center bg-black/30"
-              >
-                <img
-                  src={activeProject.image}
-                  alt={activeProject.title}
-                  className="max-h-[55vh] sm:max-h-[65vh] w-auto h-auto object-contain rounded-xl"
-                  referrerPolicy="no-referrer"
-                />
-              </motion.div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={String(activeProject.id)}
+                  initial={{ opacity: 0, x: slideDir * -24, scale: 0.97 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: slideDir * 24, scale: 0.97 }}
+                  transition={{ duration: 0.24, ease: ARCHITECTURAL_EASE }}
+                  className="relative rounded-2xl overflow-hidden max-h-full max-w-full shadow-2xl border border-white/15 flex items-center justify-center bg-black/30"
+                >
+                  <img
+                    src={activeProject.image}
+                    alt={activeProject.title}
+                    className="max-h-[55vh] sm:max-h-[65vh] w-auto h-auto object-contain rounded-xl"
+                    referrerPolicy="no-referrer"
+                  />
+                </motion.div>
+              </AnimatePresence>
 
               <button
                 type="button"

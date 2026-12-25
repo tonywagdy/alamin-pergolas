@@ -5,10 +5,7 @@ import { PHONE_NUMBER_INTL, PHONE_NUMBER_LOCAL, trackGAEvent } from '../data';
 
 import { LEAD_SERVICES, validateLead, awaitLeadConfirmation, LeadForm } from '../utils/leads';
 
-export const Contact: React.FC<{
-  initialService?: string;
-  prefill?: { service: string; message: string; nonce: number } | null;
-}> = ({ initialService = LEAD_SERVICES[0], prefill }) => {
+export const Contact: React.FC<{ initialService?: string }> = ({ initialService = LEAD_SERVICES[0] }) => {
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -16,14 +13,6 @@ export const Contact: React.FC<{
     city: '',
     message: ''
   });
-  useEffect(() => {
-    if (!prefill) return;
-    setFormData(prev => ({
-      ...prev,
-      service: prefill.service || prev.service,
-      message: prefill.message
-    }));
-  }, [prefill]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [whatsappUrl, setWhatsappUrl] = useState('');

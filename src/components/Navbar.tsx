@@ -8,7 +8,6 @@ const NAV_LINKS = [
   { href: '/#home', label: 'الرئيسية' },
   { href: '/#services', label: 'خدماتنا' },
   { href: '#gallery', label: 'أعمالنا' },
-  { href: '#designer', label: 'صمّم برجولتك' },
   { href: '#steps', label: 'خطوات العمل' },
   { href: '#before-after', label: 'قبل وبعد' },
   { href: '#about', label: 'من نحن' },

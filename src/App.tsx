@@ -5,7 +5,6 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { Services } from './components/Services';
 import { Gallery } from './components/Gallery';
-import { DesignConfigurator, type DesignDraft } from './components/DesignConfigurator';
 import { WorkSteps } from './components/WorkSteps';
 import { BeforeAfter } from './components/BeforeAfter';
 import { About } from './components/About';
@@ -30,10 +29,6 @@ function AdminLoadingFallback() {
 
 export default function App() {
   const kind = window.location.pathname === '/roof-pergolas' ? 'roof' : window.location.pathname === '/garden-pergolas' ? 'garden' : undefined;
-  const [contactPrefill, setContactPrefill] = useState<{ service: string; message: string; nonce: number } | null>(null);
-  const handleApplyDesign = (draft: DesignDraft) => {
-    setContactPrefill({ ...draft, nonce: Date.now() });
-  };
 
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() => {
     const path = window.location.pathname;
@@ -88,12 +83,11 @@ export default function App() {
             <Hero kind={kind} />
             {!kind && <Services />}
             <Gallery initialCategory={kind === 'roof' ? 'برجولات روف' : kind === 'garden' ? 'برجولات حدائق' : 'الكل'} />
-            <DesignConfigurator initialSpace={kind} onApplyToForm={handleApplyDesign} />
             <WorkSteps />
             <BeforeAfter />
             <About />
             <FAQ />
-            <Contact initialService={kind === 'roof' ? 'برجولة روف وأسطح' : 'برجولة حديقة وفلل'} prefill={contactPrefill} />
+            <Contact initialService={kind === 'roof' ? 'برجولة روف وأسطح' : 'برجولة حديقة وفلل'} />
           </main>
 
           <Footer />
